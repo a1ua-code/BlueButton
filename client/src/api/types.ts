@@ -47,11 +47,73 @@ export type PartyDetail = PartySummary & {
   members?: PartyMember[]; // only present for members
 };
 
+// ---------------------------------------------------------------- D: chat and settlements
+
 export type ChatMessage = {
   id: number;
   partyId: string;
   type: "USER" | "SYSTEM" | "SETTLEMENT";
-  body: string;
+  body: string; // "" when deleted, or for a photo without a caption
+  imageUrl: string | null;
   createdAt: string;
+  deleted: boolean;
   sender: { id: string; nickname: string } | null;
+  replyTo: { id: number; body: string; senderNickname: string | null; deleted: boolean } | null;
+  mentionIds: string[];
+  settlementId: string | null;
+};
+
+export type ReadPointer = { userId: string; lastReadId: number };
+
+export type ShareStatus = "UNPAID" | "PAID" | "CONFIRMED";
+export type SettlementStatus = "OPEN" | "COMPLETED" | "CANCELLED";
+
+export type SettlementShare = {
+  userId: string;
+  nickname: string;
+  amountKrw: number;
+  status: ShareStatus;
+  paidAt: string | null;
+  confirmedAt: string | null;
+  escalatedAt: string | null;
+  escalationNote: string | null;
+  adminNote: string | null;
+  stillMember: boolean; // false = left the party
+};
+
+export type Settlement = {
+  id: string;
+  partyId: string;
+  partyTitle: string;
+  requester: { id: string; nickname: string };
+  item: string;
+  totalKrw: number;
+  receivingInfo: string; // bank + account number
+  receiptImageUrl: string | null;
+  status: SettlementStatus;
+  createdAt: string;
+  updatedAt: string;
+  completedAt: string | null;
+  cancelledAt: string | null;
+  lastRemindedAt: string | null;
+  shares: SettlementShare[];
+  summary: { members: number; confirmed: number; outstandingKrw: number };
+};
+
+export type MySettlement = Settlement & { myShare: SettlementShare | null; iAmRequester: boolean };
+export type EscalatedSettlement = Settlement & { escalatedShares: SettlementShare[] };
+
+export type SettlementInput = {
+  item: string;
+  totalKrw: number;
+  receivingInfo: string;
+  memberIds: string[];
+  customAmounts?: { userId: string; amountKrw: number }[];
+};
+
+export type HelpContent = {
+  faq: { category: string; items: { q: string; a: string }[] }[];
+  tour: { title: string; body: string }[];
+  rules: string[];
+  feedbackCategories: string[];
 };

@@ -12,7 +12,8 @@
     "db:seed": "tsx src/db/seed.ts",
     "db:reset": "tsx src/db/reset.ts && drizzle-kit migrate && tsx src/db/seed.ts",
     "db:studio": "drizzle-kit studio",
-    "test:race": "tsx scripts/join-race.ts"
+    "test:race": "tsx scripts/join-race.ts",
+    "test:chat": "tsx scripts/chat-e2e.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
@@ -21,16 +22,20 @@
     "dotenv": "^16.4.7",
     "drizzle-orm": "^0.45.0",
     "express": "^5.1.0",
+    "multer": "^2.5.0",
     "pg": "^8.16.0",
+    "sharp": "^0.35.5",
     "socket.io": "^4.8.1",
     "zod": "^4.1.0"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.8",
     "@types/express": "^5.0.0",
+    "@types/multer": "^2.3.0",
     "@types/node": "^22.10.0",
     "@types/pg": "^8.15.0",
     "drizzle-kit": "^0.31.0",
+    "socket.io-client": "^4.8.4",
     "tsx": "^4.19.0",
     "typescript": "~5.9.0",
     "vitest": "^5.1.1"

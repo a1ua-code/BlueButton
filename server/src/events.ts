@@ -16,6 +16,8 @@ export type Events = {
   "party.status_changed": { partyId: string; from: PartyStatus; to: PartyStatus };
   "member.joined": { partyId: string; userId: string; nickname: string };
   "member.left": { partyId: string; userId: string; nickname: string; removed: boolean };
+  /** D: a settlement was created or changed (chat cards update live). */
+  "settlement.updated": { partyId: string; settlementId: string };
 };
 
 type Listener<K extends keyof Events> = (payload: Events[K]) => unknown;

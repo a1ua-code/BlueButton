@@ -14,8 +14,10 @@ export const config = {
   maxFailedLogins: 5,
   /** ... for this many minutes. */
   lockMinutes: 15,
-  /** FR-93 (TBD in the SRS, decision D3 in the SDD): chat becomes read-only this long after start. */
-  chatLockHours: 24,
+  /** Where uploaded chat images and receipts are saved (served at /uploads). */
+  uploadDir: process.env.UPLOAD_DIR ?? "uploads",
+  /** FR-97: largest image a user may upload. */
+  maxImageBytes: 5 * 1024 * 1024,
   /** Display time zone (NFR-10). */
   timeZone: "Asia/Seoul",
 };

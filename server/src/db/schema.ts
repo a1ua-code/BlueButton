@@ -223,29 +223,98 @@ export const messages = pgTable(
       .references(() => parties.id, { onDelete: "cascade" }),
     senderId: uuid().references(() => users.id),
     type: messageTypeEnum().notNull().default("USER"),
-    body: text().notNull(),
-    imageUrl: text(),
-    deletedAt: timestamp({ withTimezone: true }),
+    body: text().notNull(), // "" for an image without a caption
+    imageUrl: text(), // FR-97
+    replyToId: integer(), // FR-105 (reply to an earlier message in the same party)
+    settlementId: uuid(), // type SETTLEMENT: the settlement card this message shows (FR-110)
+    deletedAt: timestamp({ withTimezone: true }), // FR-101: soft delete
     createdAt: createdAt(),
   },
   (t) => [index().on(t.partyId, t.id)],
 );
 
-/** Owner: D */
-export const settlements = pgTable("settlements", {
-  id: uuid().primaryKey().defaultRandom(),
+/** Owner: D. Read pointer per member, for unread counts and "not read by N" (FR-100). */
+export const messageReads = pgTable(
+  "message_reads",
+  {
+    partyId: uuid()
+      .notNull()
+      .references(() => parties.id, { onDelete: "cascade" }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    lastReadId: integer().notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.partyId, t.userId] })],
+);
+
+/** Owner: D. Who was @mentioned in a message (FR-102). */
+export const messageMentions = pgTable(
+  "message_mentions",
+  {
+    messageId: integer()
+      .notNull()
+      .references(() => messages.id, { onDelete: "cascade" }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.messageId, t.userId] }), index().on(t.userId)],
+);
+
+/** Owner: D. Per-party chat settings of a member, e.g. muted notifications (FR-94). */
+export const chatPrefs = pgTable(
+  "chat_prefs",
+  {
+    partyId: uuid()
+      .notNull()
+      .references(() => parties.id, { onDelete: "cascade" }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    muted: boolean().notNull().default(false),
+  },
+  (t) => [primaryKey({ columns: [t.partyId, t.userId] })],
+);
+
+/** Owner: D. Which start time the 2-hour reminder was already posted for (FR-108).
+ *  If the host moves the start time, the reminder is posted again for the new time. */
+export const partyReminders = pgTable("party_reminders", {
   partyId: uuid()
-    .notNull()
+    .primaryKey()
     .references(() => parties.id, { onDelete: "cascade" }),
-  requesterId: uuid()
-    .notNull()
-    .references(() => users.id),
-  item: text().notNull(),
-  totalKrw: integer().notNull(),
-  receivingInfo: text().notNull(),
-  status: settlementStatusEnum().notNull().default("OPEN"),
-  createdAt: createdAt(),
+  startAt: timestamp({ withTimezone: true }).notNull(),
+  sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Owner: D */
+export const settlements = pgTable(
+  "settlements",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    partyId: uuid()
+      .notNull()
+      .references(() => parties.id, { onDelete: "cascade" }),
+    requesterId: uuid()
+      .notNull()
+      .references(() => users.id),
+    item: text().notNull(),
+    totalKrw: integer().notNull(),
+    /** Where to send the money, e.g. "Kakao Bank 3333-01-1234567 (Alice)". No real payments (FR-115). */
+    receivingInfo: text().notNull(),
+    receiptImageUrl: text(), // FR-122
+    status: settlementStatusEnum().notNull().default("OPEN"),
+    lastRemindedAt: timestamp({ withTimezone: true }), // FR-119
+    completedAt: timestamp({ withTimezone: true }),
+    cancelledAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: timestamp({ withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [index().on(t.partyId), check("settlements_total_check", sql`${t.totalKrw} > 0`)],
+);
 
 /** Owner: D */
 export const settlementShares = pgTable(
@@ -259,9 +328,27 @@ export const settlementShares = pgTable(
       .references(() => users.id),
     amountKrw: integer().notNull(),
     status: shareStatusEnum().notNull().default("UNPAID"),
+    paidAt: timestamp({ withTimezone: true }),
+    confirmedAt: timestamp({ withTimezone: true }),
+    /** Client decision: a member who leaves without paying is handled by an admin.
+     *  The requester "asks an admin for help"; the admin then settles the share. */
+    escalatedAt: timestamp({ withTimezone: true }),
+    escalationNote: text(),
+    adminNote: text(),
+    resolvedByAdminId: uuid().references(() => users.id),
   },
-  (t) => [primaryKey({ columns: [t.settlementId, t.userId] })],
+  (t) => [primaryKey({ columns: [t.settlementId, t.userId] }), index().on(t.userId)],
 );
+
+/** Owner: D. Feedback sent from the help center (FR-149). userId is null for guests. */
+export const feedback = pgTable("feedback", {
+  id: uuid().primaryKey().defaultRandom(),
+  userId: uuid().references(() => users.id, { onDelete: "set null" }),
+  category: text().notNull(),
+  message: text().notNull(),
+  contactEmail: text(),
+  createdAt: createdAt(),
+});
 
 // ---------------------------------------------------------------- relations
 // These let you load related rows in one call, e.g.

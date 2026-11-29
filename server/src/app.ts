@@ -9,11 +9,19 @@ import { loadUser, requireAdmin } from "./middleware/auth";
 import { errorHandler } from "./middleware/error";
 import { adminRouter } from "./modules/admin/routes";
 import { authRouter } from "./modules/auth/routes";
-import { chatRouter } from "./modules/chat/routes";
+import { chatMeRouter, chatRouter } from "./modules/chat/routes";
+import { uploadDir } from "./modules/chat/uploads";
+import { feedbackAdminRouter, helpRouter } from "./modules/help/routes";
 import { gamesRouter, partiesHostRouter } from "./modules/parties/routes";
 import { placesRouter } from "./modules/places/routes";
 import { adminVideosRouter, gameVideosRouter, partyVideosRouter } from "./modules/videos/routes";
 import { meRouter, partiesPublicRouter } from "./modules/participation/routes";
+import {
+  partySettlementsRouter,
+  settlementsAdminRouter,
+  settlementsMeRouter,
+  settlementsRouter,
+} from "./modules/settlements/routes";
 
 export function createApp() {
   const app = express();
@@ -26,7 +34,12 @@ export function createApp() {
     res.json({ ok: true });
   });
 
+  // Uploaded chat photos and receipts (random file names, EXIF removed). D
+  app.use("/uploads", express.static(uploadDir, { maxAge: "7d", index: false }));
+
   app.use("/api/auth", authRouter); //                A
+  app.use("/api/admin/settlements", requireAdmin, settlementsAdminRouter); // D
+  app.use("/api/admin/feedback", requireAdmin, feedbackAdminRouter); //       D
   app.use("/api/admin", requireAdmin, adminRouter); // A
   app.use("/api/admin/videos", requireAdmin, adminVideosRouter); // B: moderation API for A UI
   app.use("/api/games", gamesRouter); //              B
@@ -36,6 +49,11 @@ export function createApp() {
   app.use("/api/parties", partyVideosRouter); //     B  rule videos for party game
   app.use("/api/parties", partiesPublicRouter); //    C  list / detail / join / leave
   app.use("/api/parties", chatRouter); //             D  messages
+  app.use("/api/parties", partySettlementsRouter); // D  settlements of a party
+  app.use("/api/settlements", settlementsRouter); //  D
+  app.use("/api/help", helpRouter); //                D  FAQ, tour, feedback
+  app.use("/api/me/chat", chatMeRouter); //           D  unread counts
+  app.use("/api/me/settlements", settlementsMeRouter); // D
   app.use("/api/me", meRouter); //                    C  my parties
 
   app.use("/api", () => {
@@ -46,7 +64,7 @@ export function createApp() {
   const clientDist = path.resolve(import.meta.dirname, "../../client/dist");
   if (existsSync(clientDist)) {
     app.use(express.static(clientDist));
-    app.get(/^(?!\/api|\/socket\.io).*/, (_req, res) => {
+    app.get(/^(?!\/api|\/socket\.io|\/uploads).*/, (_req, res) => {
       res.sendFile(path.join(clientDist, "index.html"));
     });
   }

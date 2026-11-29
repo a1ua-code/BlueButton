@@ -29,6 +29,13 @@
       "when": 1795870075659,
       "tag": "0003_regular_sinister_six",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795870075660,
+      "tag": "0004_chat_settlements",
+      "breakpoints": true
     }
   ]
 }

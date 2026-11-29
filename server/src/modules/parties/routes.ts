@@ -2,10 +2,11 @@
 // (Listing, viewing and joining parties is C's - see modules/participation.)
 import { param } from "../../lib/params";
 import { Router } from "express";
-import { notYet } from "../../lib/notYet";
+import { z } from "zod";
 import { parse } from "../../lib/validate";
-import { currentUser, requireUser } from "../../middleware/auth";
-import { createPartySchema, editPartySchema, hostStatusSchema } from "./schemas";
+import { currentUser, requireAdmin, requireUser } from "../../middleware/auth";
+import * as attendance from "./attendanceService";
+import { createPartySchema, editPartySchema, hostStatusSchema, transferHostSchema } from "./schemas";
 import * as parties from "./service";
 
 export const gamesRouter = Router();
@@ -41,9 +42,32 @@ partiesHostRouter.patch("/:id", requireUser, async (req, res) => {
 });
 
 // Other planned routes still return 501 until implemented.
-partiesHostRouter.post("/:id/transfer-host", requireUser, notYet("Transferring host (FR-64)"));
-partiesHostRouter.delete(
-  "/:id/members/:userId",
-  requireUser,
-  notYet("Removing a participant (FR-69)"),
-);
+partiesHostRouter.post("/:id/transfer-host", requireUser, async (req, res) => {
+  const { newHostUserId } = parse(transferHostSchema, req.body);
+  res.json({ transfer: await parties.transferHost(param(req, "id"), currentUser(req), newHostUserId) });
+});
+// FR-70: use distinct routes to keep attendance logic inside workstream B.
+partiesHostRouter.post("/:id/members/:userId/no-show", requireUser, async (req, res) => {
+  res.json({ result: await attendance.reportNoShow(
+    param(req, "id"), currentUser(req), parse(z.uuid(), param(req, "userId")),
+  ) });
+});
+partiesHostRouter.get("/attendance/me", requireUser, async (req, res) => {
+  res.json(await attendance.myAttendance(currentUser(req).id));
+});
+// Admin APIs for workstream A to attach to its dashboard.
+partiesHostRouter.get("/attendance/admin/reports", requireAdmin, async (_req, res) => {
+  res.json(await attendance.adminAttendanceReports());
+});
+partiesHostRouter.post("/attendance/admin/incidents/:incidentId/reverse", requireAdmin, async (req, res) => {
+  const reason = parse(z.object({ reason: z.string().trim().min(3).max(1000) }), req.body);
+  res.json(await attendance.reverseIncident(currentUser(req), parse(z.uuid(), param(req, "incidentId")), reason.reason));
+});
+partiesHostRouter.post("/attendance/admin/users/:userId/lift", requireAdmin, async (req, res) => {
+  res.json(await attendance.liftSuspensions(currentUser(req), parse(z.uuid(), param(req, "userId"))));
+});
+partiesHostRouter.delete("/:id/members/:userId", requireUser, async (req, res) => {
+  res.json({ result: await parties.kickParticipant(
+    param(req, "id"), currentUser(req), parse(z.uuid(), param(req, "userId")),
+  ) });
+});

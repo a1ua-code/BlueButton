@@ -9,9 +9,6 @@ export const BookmarksPage = () => (
 export const ProfilePage = () => (
   <ComingSoon title="My profile" owner="A" requirements="FR-07, FR-08, FR-10" />
 );
-export const HelpPage = () => (
-  <ComingSoon title="Help & FAQ" owner="D" requirements="FR-147 to FR-149" />
-);
 
 export function NotFoundPage() {
   return (

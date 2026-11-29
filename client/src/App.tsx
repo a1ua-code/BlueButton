@@ -3,18 +3,21 @@
 import { Route, Routes } from "react-router";
 import { RequireAuth } from "./auth/AuthContext";
 import { AppLayout } from "./components/layout/AppLayout";
+import { ChatNotifier } from "./components/chat/ChatNotifier";
 import { AdminPage } from "./pages/AdminPage";
+import { AdminSettlementsPage } from "./pages/AdminSettlementsPage";
 import { ChatPage } from "./pages/ChatPage";
 import { CafesPage } from "./pages/CafesPage";
 import { CreatePartyPage } from "./pages/CreatePartyPage";
 import { EditPartyPage } from "./pages/EditPartyPage";
+import { HelpPage } from "./pages/HelpPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MyPartiesPage } from "./pages/MyPartiesPage";
+import { MySettlementsPage } from "./pages/MySettlementsPage";
 import { PartyDetailPage } from "./pages/PartyDetailPage";
 import { PartyListPage } from "./pages/PartyListPage";
 import {
   BookmarksPage,
-  HelpPage,
   NotFoundPage,
   ProfilePage,
 } from "./pages/placeholders";
@@ -23,7 +26,14 @@ import { RegisterPage } from "./pages/RegisterPage";
 export function App() {
   return (
     <Routes>
-      <Route element={<AppLayout />}>
+      <Route
+        element={
+          <>
+            <ChatNotifier /> {/* D: toasts for new chat messages anywhere in the app (FR-94) */}
+            <AppLayout />
+          </>
+        }
+      >
         {/* Guests can see these (SRS FR-09) */}
         <Route index element={<PartyListPage />} />
         <Route path="parties/:id" element={<PartyDetailPage />} />
@@ -74,6 +84,14 @@ export function App() {
           }
         />
         <Route
+          path="settlements"
+          element={
+            <RequireAuth>
+              <MySettlementsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
           path="profile"
           element={
             <RequireAuth>
@@ -88,6 +106,15 @@ export function App() {
           element={
             <RequireAuth admin>
               <AdminPage />
+            </RequireAuth>
+          }
+        />
+
+        <Route
+          path="admin/settlements"
+          element={
+            <RequireAuth admin>
+              <AdminSettlementsPage />
             </RequireAuth>
           }
         />

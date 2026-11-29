@@ -13,6 +13,8 @@ import { chatMeRouter, chatRouter } from "./modules/chat/routes";
 import { uploadDir } from "./modules/chat/uploads";
 import { feedbackAdminRouter, helpRouter } from "./modules/help/routes";
 import { gamesRouter, partiesHostRouter } from "./modules/parties/routes";
+import { placesRouter } from "./modules/places/routes";
+import { adminVideosRouter, gameVideosRouter, partyVideosRouter } from "./modules/videos/routes";
 import { meRouter, partiesPublicRouter } from "./modules/participation/routes";
 import {
   partySettlementsRouter,
@@ -39,8 +41,12 @@ export function createApp() {
   app.use("/api/admin/settlements", requireAdmin, settlementsAdminRouter); // D
   app.use("/api/admin/feedback", requireAdmin, feedbackAdminRouter); //       D
   app.use("/api/admin", requireAdmin, adminRouter); // A
+  app.use("/api/admin/videos", requireAdmin, adminVideosRouter); // B: moderation API for A UI
   app.use("/api/games", gamesRouter); //              B
+  app.use("/api/games", gameVideosRouter); //        B: catalog video metadata
+  app.use("/api/places", placesRouter); //           B  Kakao cafe search
   app.use("/api/parties", partiesHostRouter); //      B  create / status / cancel
+  app.use("/api/parties", partyVideosRouter); //     B  rule videos for party game
   app.use("/api/parties", partiesPublicRouter); //    C  list / detail / join / leave
   app.use("/api/parties", chatRouter); //             D  messages
   app.use("/api/parties", partySettlementsRouter); // D  settlements of a party

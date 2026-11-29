@@ -17,11 +17,17 @@ export const createPartySchema = z
     locationName: z.string().trim().min(1, "Enter a meeting place.").max(100),
     address: z.string().trim().max(200).optional(),
     region: z.string().trim().max(50).optional(),
+    lat: z.number().finite().min(-90).max(90).optional(),
+    lng: z.number().finite().min(-180).max(180).optional(),
     availability: z.enum(["OWNED", "CAFE", "SEEKING", "OTHER"], "Choose who brings the game."),
     availabilityNote: z.string().trim().max(200).optional(),
     description: z.string().trim().max(2000).optional(),
     beginnerFriendly: z.boolean().default(false),
     password: z.string().min(4, "At least 4 characters.").max(50).optional().or(z.literal("")),
+  })
+  .refine((v) => (v.lat === undefined) === (v.lng === undefined), {
+    message: "A mapped meeting place needs both latitude and longitude.",
+    path: ["lat"],
   })
   .refine((v) => v.gameId || v.gameName, {
     message: "Choose a game or type its name.",
@@ -29,6 +35,20 @@ export const createPartySchema = z
   });
 
 export type CreatePartyInput = z.infer<typeof createPartySchema>;
+
+// Editing uses the same required fields and validation as creation (FR-61).
+// Blank password means keep the old password; removePassword removes it explicitly.
+export const editPartySchema = createPartySchema.safeExtend({
+  removePassword: z.boolean().default(false),
+}).refine((value) => !value.removePassword || !value.password, {
+  path: ["password"],
+  message: "Do not enter a password when removing password protection.",
+});
+export type EditPartyInput = z.infer<typeof editPartySchema>;
+
+export const transferHostSchema = z.object({
+  newHostUserId: z.string().uuid("Select an active party member."),
+});
 
 export const hostStatusSchema = z.object({
   status: z.enum(["RECRUITING", "CLOSED"]),

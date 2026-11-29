@@ -7,7 +7,9 @@ import { ChatNotifier } from "./components/chat/ChatNotifier";
 import { AdminPage } from "./pages/AdminPage";
 import { AdminSettlementsPage } from "./pages/AdminSettlementsPage";
 import { ChatPage } from "./pages/ChatPage";
+import { CafesPage } from "./pages/CafesPage";
 import { CreatePartyPage } from "./pages/CreatePartyPage";
+import { EditPartyPage } from "./pages/EditPartyPage";
 import { HelpPage } from "./pages/HelpPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MyPartiesPage } from "./pages/MyPartiesPage";
@@ -16,7 +18,6 @@ import { PartyDetailPage } from "./pages/PartyDetailPage";
 import { PartyListPage } from "./pages/PartyListPage";
 import {
   BookmarksPage,
-  CafesPage,
   NotFoundPage,
   ProfilePage,
 } from "./pages/placeholders";
@@ -47,6 +48,14 @@ export function App() {
           element={
             <RequireAuth>
               <CreatePartyPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="parties/:id/edit"
+          element={
+            <RequireAuth>
+              <EditPartyPage />
             </RequireAuth>
           }
         />

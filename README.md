@@ -147,6 +147,28 @@ events.on("member.joined", async ({ partyId, nickname }) => {
 });
 ```
 
+### Check bookmarks before merging
+
+With your existing local database and `npm run dev` running, open another terminal:
+
+```bash
+npm run test:bookmarks
+```
+
+This API smoke check uses seeded Alice (`alice@kaist.ac.kr`, `password123`). For another existing account:
+
+```bash
+BOOKMARK_EMAIL='you@example.com' BOOKMARK_PASSWORD='your-local-password' npm run test:bookmarks
+```
+
+It finds an unsaved party, checks guest access restrictions, saves it twice to check duplicate prevention, checks list order and detail state, removes it twice, and verifies existing bookmarks keep their timestamps and order. If it cannot find an unsaved party on the first page, set `BOOKMARK_PARTY_ID` to an existing unsaved party ID.
+
+The check temporarily inserts a bookmark and a login session. It removes the test bookmark and logs out in `finally`, including when an assertion fails. Login also resets failed-login/lock fields on success (or increments failed-login counts for a wrong password). It does not create accounts, parties, or memberships, or change the database schema. If the server stops or the process is forcibly killed, cleanup may not finish; remove the test bookmark in the app if necessary. Use your local development database. **Do not run `db:seed`, `db:reset`, or `setup` just to test bookmarks: those commands can clear existing data.**
+
+Also check the UI at `http://localhost:5173/`: bookmark a party from its card, confirm it appears at `/bookmarks`, reload to check persistence, and remove it from its detail page. Check the empty state, guest login link, and phone-width layout. Manual saves persist in the database until you remove them.
+
+Before opening the PR, run `npm run typecheck`, `npm test`, and `npm run build`. Commit the feature and check script, update your branch with the team's target branch, resolve conflicts, rerun checks, and request a teammate's review per `CONTRIBUTING.md`. No migration is needed for this bookmark implementation. Git merging changes code; it does not merge or reset anyone's local database.
+
 ## 6. Troubleshooting
 
 | Problem                                                    | Fix                                                                                              |

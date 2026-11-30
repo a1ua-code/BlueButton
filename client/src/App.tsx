@@ -8,6 +8,7 @@ import { AdminPage } from "./pages/AdminPage";
 import { AdminSettlementsPage } from "./pages/AdminSettlementsPage";
 import { ChatPage } from "./pages/ChatPage";
 import { CafesPage } from "./pages/CafesPage";
+import { BookmarksPage } from "./pages/BookmarksPage";
 import { CreatePartyPage } from "./pages/CreatePartyPage";
 import { EditPartyPage } from "./pages/EditPartyPage";
 import { HelpPage } from "./pages/HelpPage";
@@ -16,11 +17,7 @@ import { MyPartiesPage } from "./pages/MyPartiesPage";
 import { MySettlementsPage } from "./pages/MySettlementsPage";
 import { PartyDetailPage } from "./pages/PartyDetailPage";
 import { PartyListPage } from "./pages/PartyListPage";
-import {
-  BookmarksPage,
-  NotFoundPage,
-  ProfilePage,
-} from "./pages/placeholders";
+import { NotFoundPage, ProfilePage } from "./pages/placeholders";
 import { RegisterPage } from "./pages/RegisterPage";
 
 export function App() {

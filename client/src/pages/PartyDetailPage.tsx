@@ -32,6 +32,7 @@ import {
 import { AVAILABILITY_LABEL } from "../lib/constants";
 import { formatDateTime } from "../lib/format";
 import { RuleVideos } from "../components/RuleVideos";
+import { BookmarkButton } from "../components/party/BookmarkButton";
 
 export function PartyDetailPage() {
   const { id = "" } = useParams();
@@ -116,6 +117,9 @@ export function PartyDetailPage() {
       </div>
 
       <div className="party-sidebar space-y-4">
+        <Card>
+          <BookmarkButton party={party} />
+        </Card>
         <JoinBox party={party} />
         {party.isHost && <HostControls party={party} />}
       </div>

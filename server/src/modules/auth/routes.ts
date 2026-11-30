@@ -3,6 +3,7 @@ import { Router, type Response } from "express";
 import { z } from "zod";
 import { config } from "../../config";
 import { parse } from "../../lib/validate";
+import { track } from "../analytics/track";
 import * as auth from "./service";
 
 export const authRouter = Router();
@@ -34,6 +35,7 @@ authRouter.post("/register", async (req, res) => {
   const body = parse(registerSchema, req.body);
   const user = await auth.register(body);
   await startSession(res, user.id);
+  track("user.registered", { userId: user.id });
   res.status(201).json({ user });
 });
 
@@ -41,6 +43,7 @@ authRouter.post("/login", async (req, res) => {
   const body = parse(loginSchema, req.body);
   const user = await auth.login(body.email, body.password);
   await startSession(res, user.id);
+  track("user.login", { userId: user.id });
   res.json({ user });
 });
 

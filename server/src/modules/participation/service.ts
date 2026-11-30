@@ -83,6 +83,7 @@ export async function listParties(f: PartyFilters) {
     f.dateTo ? lte(parties.startAt, f.dateTo) : undefined,
     f.minSeats !== undefined ? gte(sql<number>`${parties.capacity} - ${parties.memberCount}`, f.minSeats) : undefined,
     f.maxDistanceKm !== undefined && distance ? lte(distance, f.maxDistanceKm) : undefined,
+    isNull(parties.hiddenByAdminAt), // A: parties hidden by an admin never appear in browsing (FR-14)
     f.viewerId ? notInArray(parties.id, db.select({ partyId: hiddenParties.partyId }).from(hiddenParties).where(eq(hiddenParties.userId, f.viewerId))) : undefined,
   ];
   const where = and(...conditions);
@@ -115,11 +116,14 @@ export async function getPartyDetail(partyId: string, viewer?: AuthUser) {
       availabilityNote: parties.availabilityNote,
       hostId: parties.hostId,
       hostNickname: users.nickname,
+      hiddenByAdminAt: parties.hiddenByAdminAt,
     })
     .from(parties)
     .innerJoin(users, eq(users.id, parties.hostId))
     .where(eq(parties.id, partyId));
   if (!party) throw notFound("Party");
+  // A: a party hidden by an admin (FR-14) is only visible to admins.
+  if (party.hiddenByAdminAt && viewer?.role !== "ADMIN") throw notFound("Party");
 
   const members = await db
     .select({ id: users.id, nickname: users.nickname, role: partyMembers.role })
@@ -131,13 +135,14 @@ export async function getPartyDetail(partyId: string, viewer?: AuthUser) {
   const isMember = !!viewer && members.some((m) => m.id === viewer.id);
   const [bookmark] = viewer ? await db.select({ partyId: bookmarks.partyId }).from(bookmarks)
     .where(and(eq(bookmarks.userId, viewer.id), eq(bookmarks.partyId, partyId))) : [];
-  const { hostId, hostNickname, ...rest } = party;
+  const { hostId, hostNickname, hiddenByAdminAt, ...rest } = party;
   return {
     ...toSummary(rest),
     host: { id: hostId, nickname: hostNickname },
     isMember,
     isHost: viewer?.id === hostId,
     isBookmarked: !!bookmark,
+    hiddenByAdmin: !!hiddenByAdminAt,
     members: isMember ? members : undefined,
   };
 }

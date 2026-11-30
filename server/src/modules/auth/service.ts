@@ -73,7 +73,13 @@ export async function login(emailRaw: string, password: string): Promise<AuthUse
     );
   }
   if (user.status !== "ACTIVE") {
-    throw new AppError(403, "ACCOUNT_INACTIVE", "This account is not active.");
+    const why = {
+      SUSPENDED: "This account is suspended. Contact the B&B team if you think this is a mistake.",
+      BANNED: "This account has been banned.",
+      DEACTIVATED: "This account is deactivated. Contact the B&B team to reactivate it.",
+      DELETED: "Wrong email or password.", // deleted accounts behave as if they never existed
+    }[user.status];
+    throw new AppError(user.status === "DELETED" ? 401 : 403, "ACCOUNT_INACTIVE", why);
   }
 
   if (!(await bcrypt.compare(password, user.passwordHash))) {

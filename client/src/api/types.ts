@@ -45,6 +45,7 @@ export type PartyDetail = PartySummary & {
   isMember: boolean;
   isHost: boolean;
   members?: PartyMember[]; // only present for members
+  hiddenByAdmin?: boolean; // only true when an admin hid it (admins only see it then)
 };
 
 export type ChatMessage = {

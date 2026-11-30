@@ -19,6 +19,7 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -38,6 +39,7 @@ export const userStatusEnum = pgEnum("user_status", [
   "SUSPENDED",
   "BANNED",
   "DEACTIVATED",
+  "DELETED", // account withdrawn (FR-08): personal data erased, row kept for history
 ]);
 export const partyStatusEnum = pgEnum("party_status", [
   "RECRUITING",
@@ -78,6 +80,7 @@ export const users = pgTable("users", {
   termsAcceptedAt: timestamp({ withTimezone: true }).notNull(), // FR-04
   failedLoginCount: integer().notNull().default(0),
   lockedUntil: timestamp({ withTimezone: true }),
+  deletedAt: timestamp({ withTimezone: true }),
   createdAt: createdAt(),
 });
 
@@ -113,6 +116,32 @@ export const reports = pgTable(
   },
   (t) => [index().on(t.status, t.createdAt)],
 );
+
+/** Owner: A. Append-only log of what users do: searches, views, joins, status changes (FR-136).
+ *  Statistics (FR-142 to FR-146) are computed from it. */
+export const activityLog = pgTable(
+  "activity_log",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    userId: uuid().references(() => users.id, { onDelete: "set null" }), // null for guests/system
+    eventType: text().notNull(), // e.g. "party.view", "member.joined", "party.status_changed"
+    partyId: uuid(), // no foreign key: keep the log even if the party is deleted
+    meta: jsonb().$type<Record<string, unknown>>(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index().on(t.eventType, t.createdAt),
+    index().on(t.userId, t.createdAt),
+    index().on(t.partyId),
+  ],
+);
+
+/** Owner: A. System settings changed by admins without a code change (FR-16). */
+export const settings = pgTable("settings", {
+  key: text().primaryKey(),
+  value: jsonb().notNull(),
+  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
 
 // ---------------------------------------------------------------- B: parties
 
@@ -150,6 +179,7 @@ export const parties = pgTable(
     status: partyStatusEnum().notNull().default("RECRUITING"),
     memberCount: integer().notNull().default(0), // kept in sync by join/leave transactions
     cancelledAt: timestamp({ withTimezone: true }),
+    hiddenByAdminAt: timestamp({ withTimezone: true }), // A: admin hid it from everyone (FR-14)
     createdAt: createdAt(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
@@ -204,8 +234,12 @@ export const bookmarks = pgTable(
 export const hiddenParties = pgTable(
   "hidden_parties",
   {
-    userId: uuid().notNull().references(() => users.id, { onDelete: "cascade" }),
-    partyId: uuid().notNull().references(() => parties.id, { onDelete: "cascade" }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    partyId: uuid()
+      .notNull()
+      .references(() => parties.id, { onDelete: "cascade" }),
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.partyId] })],

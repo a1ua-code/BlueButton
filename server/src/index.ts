@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { createApp } from "./app";
 import { config } from "./config";
 import { pool } from "./db";
+import { registerActivityListeners } from "./modules/analytics/track";
 import { initChatSocket } from "./modules/chat/socket";
 
 async function main() {
@@ -10,6 +11,7 @@ async function main() {
 
   const httpServer = createServer(createApp());
   initChatSocket(httpServer);
+  registerActivityListeners();
 
   httpServer.listen(config.port, () => {
     console.log(`API ready on http://localhost:${config.port}  (health check: /api/health)`);

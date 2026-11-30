@@ -3,20 +3,16 @@
 import { Route, Routes } from "react-router";
 import { RequireAuth } from "./auth/AuthContext";
 import { AppLayout } from "./components/layout/AppLayout";
-import { AdminPage } from "./pages/AdminPage";
+import { AdminPage } from "./pages/admin/AdminPage";
 import { ChatPage } from "./pages/ChatPage";
 import { CreatePartyPage } from "./pages/CreatePartyPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MyPartiesPage } from "./pages/MyPartiesPage";
 import { PartyDetailPage } from "./pages/PartyDetailPage";
 import { PartyListPage } from "./pages/PartyListPage";
-import {
-  BookmarksPage,
-  CafesPage,
-  HelpPage,
-  NotFoundPage,
-  ProfilePage,
-} from "./pages/placeholders";
+import { BookmarksPage, CafesPage, HelpPage, NotFoundPage } from "./pages/placeholders";
+import { ProfilePage } from "./pages/ProfilePage";
+import { PublicProfilePage } from "./pages/PublicProfilePage";
 import { RegisterPage } from "./pages/RegisterPage";
 
 export function App() {
@@ -30,6 +26,7 @@ export function App() {
         <Route path="register" element={<RegisterPage />} />
         <Route path="cafes" element={<CafesPage />} />
         <Route path="help" element={<HelpPage />} />
+        <Route path="users/:id" element={<PublicProfilePage />} />
 
         {/* Logged-in users only */}
         <Route

@@ -1,7 +1,10 @@
 // The frame around every page: top bar on desktop, bottom tab bar on phones (SRS IR-01, IR-02).
 // To add a page to the navigation, add it to NAV_ITEMS.
+import { useQuery } from "@tanstack/react-query";
 import { NavLink, Outlet, useNavigate } from "react-router";
+import { fetchPublicSettings } from "../../api/users";
 import { useAuth } from "../../auth/AuthContext";
+import { setTimeZone } from "../../lib/format";
 import { Button, ButtonLink, useToast } from "../ui";
 
 const NAV_ITEMS = [
@@ -23,6 +26,13 @@ export function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
+  // Admin-controlled settings (FR-16): display time zone and an optional announcement banner.
+  const settings = useQuery({
+    queryKey: ["settings"],
+    queryFn: fetchPublicSettings,
+    staleTime: 5 * 60_000,
+  });
+  if (settings.data) setTimeZone(settings.data.timeZone);
 
   async function handleLogout() {
     await logout();
@@ -79,6 +89,13 @@ export function AppLayout() {
           </div>
         </div>
       </header>
+
+      {settings.data?.announcement && (
+        <div role="status" className="bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
+          <span aria-hidden="true">📢 </span>
+          {settings.data.announcement}
+        </div>
+      )}
 
       <main className="mx-auto max-w-5xl px-4 py-6">
         <Outlet />

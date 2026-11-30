@@ -15,6 +15,13 @@
       "when": 1795525375702,
       "tag": "0001_greedy_joseph",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795876500451,
+      "tag": "0002_admin_activity_settings",
+      "breakpoints": true
     }
   ]
 }

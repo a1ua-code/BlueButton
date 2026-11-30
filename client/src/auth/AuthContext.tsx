@@ -18,6 +18,10 @@ type AuthState = {
   login: (email: string, password: string) => Promise<User>;
   register: (input: authApi.RegisterInput) => Promise<User>;
   logout: () => Promise<void>;
+  /** Forget the user locally after the server already ended the session (deactivate/delete). */
+  clearSession: () => void;
+  /** Reload the logged-in user, e.g. after the nickname changed. */
+  refreshUser: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -49,6 +53,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await authApi.logout();
       disconnectSocket();
       setUser(null);
+    },
+    clearSession() {
+      disconnectSocket();
+      setUser(null);
+    },
+    async refreshUser() {
+      await queryClient.invalidateQueries({ queryKey: ["me"] });
     },
   };
 

@@ -9,9 +9,6 @@ export const BookmarksPage = () => (
 export const CafesPage = () => (
   <ComingSoon title="Board game cafes" owner="B" requirements="FR-123 to FR-129" />
 );
-export const ProfilePage = () => (
-  <ComingSoon title="My profile" owner="A" requirements="FR-07, FR-08, FR-10" />
-);
 export const HelpPage = () => (
   <ComingSoon title="Help & FAQ" owner="D" requirements="FR-147 to FR-149" />
 );

@@ -2,10 +2,6 @@
 // in this folder and update the import in App.tsx.
 import { Link } from "react-router";
 import { ComingSoon, EmptyState } from "../components/ui";
-
-export const BookmarksPage = () => (
-  <ComingSoon title="Bookmarks" owner="C" requirements="FR-74 to FR-79" />
-);
 export const ProfilePage = () => (
   <ComingSoon title="My profile" owner="A" requirements="FR-07, FR-08, FR-10" />
 );

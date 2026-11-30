@@ -13,7 +13,8 @@
     "db:reset": "tsx src/db/reset.ts && drizzle-kit migrate && tsx src/db/seed.ts",
     "db:studio": "drizzle-kit studio",
     "test:race": "tsx scripts/join-race.ts",
-    "test:chat": "tsx scripts/chat-e2e.ts"
+    "test:chat": "tsx scripts/chat-e2e.ts",
+    "test:bookmarks": "tsx scripts/bookmarks-e2e.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

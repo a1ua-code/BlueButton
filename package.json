@@ -17,6 +17,7 @@
     "db:studio": "npm run db:studio -w server",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
     "test": "npm run test -w server",
+    "test:bookmarks": "npm run test:bookmarks -w server --",
     "build": "npm run build -w client",
     "start": "npm run start -w server",
     "format": "prettier --write ."

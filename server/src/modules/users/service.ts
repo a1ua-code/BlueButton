@@ -1,9 +1,9 @@
 // Profiles and account deactivation/deletion. OWNER: A  (SRS FR-07, FR-08, FR-10, FR-83)
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
-import { and, count, eq, gt, inArray, lte, ne } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNull, lte, ne } from "drizzle-orm";
 import {
-  activityLog,
+  attendanceIncidents,
   bookmarks,
   db,
   hiddenParties,
@@ -21,8 +21,8 @@ import { track } from "../analytics/track";
  * Reliability numbers shown on profiles (FR-10).
  * - hosted: parties this user hosted that were not cancelled
  * - joined: parties this user took part in (as a participant) whose start time has passed
- * - noShows: times a host marked this user as a no-show. B's no-show feature records these
- *   by calling track("member.no_show", { userId, partyId }), so no table is shared.
+ * - noShows: no-shows recorded by B's attendance feature (attendance_incidents, type NO_SHOW,
+ *   not revoked by an admin). Read-only here; B owns that table.
  */
 export async function reliabilityStats(userId: string) {
   const now = new Date();
@@ -46,8 +46,14 @@ export async function reliabilityStats(userId: string) {
       ),
     db
       .select({ n: count() })
-      .from(activityLog)
-      .where(and(eq(activityLog.userId, userId), eq(activityLog.eventType, "member.no_show"))),
+      .from(attendanceIncidents)
+      .where(
+        and(
+          eq(attendanceIncidents.userId, userId),
+          eq(attendanceIncidents.type, "NO_SHOW"),
+          isNull(attendanceIncidents.revokedAt),
+        ),
+      ),
   ]);
   return { hosted: hosted.n, joined: joined.n, noShows: noShows.n };
 }

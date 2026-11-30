@@ -10,12 +10,16 @@ import { PartiesTab } from "./PartiesTab";
 import { ReportsTab } from "./ReportsTab";
 import { SettingsTab } from "./SettingsTab";
 import { UsersTab } from "./UsersTab";
+import { VideosTab } from "./VideosTab";
+import { AdminSettlementsPage } from "../AdminSettlementsPage";
 
 const TABS = [
   { id: "dashboard", label: "Dashboard" },
   { id: "reports", label: "Reports" },
   { id: "users", label: "Users" },
   { id: "parties", label: "Parties" },
+  { id: "videos", label: "Videos" }, //         B's moderation API (FR-133)
+  { id: "settlements", label: "Settlements" }, // D's escalated settlements page
   { id: "settings", label: "Settings" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
@@ -66,6 +70,8 @@ export function AdminPage() {
         {tab === "reports" && <ReportsTab />}
         {tab === "users" && <UsersTab />}
         {tab === "parties" && <PartiesTab />}
+        {tab === "videos" && <VideosTab />}
+        {tab === "settlements" && <AdminSettlementsPage />}
         {tab === "settings" && <SettingsTab />}
       </div>
     </div>

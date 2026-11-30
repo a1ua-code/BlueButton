@@ -1,39 +1,23 @@
 {
-  "id": "72525e62-3737-40a9-b12c-1bf50b15b098",
+  "id": "c84fd84d-2c43-4c7f-acb9-32dcea4533e7",
   "prevId": "18a0cb34-e77c-4e8a-86a3-c4e4b28414e7",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.activity_log": {
-      "name": "activity_log",
+    "public.attendance_incidents": {
+      "name": "attendance_incidents",
       "schema": "",
       "columns": {
         "id": {
           "name": "id",
-          "type": "integer",
+          "type": "uuid",
           "primaryKey": true,
           "notNull": true,
-          "identity": {
-            "type": "always",
-            "name": "activity_log_id_seq",
-            "schema": "public",
-            "increment": "1",
-            "startWith": "1",
-            "minValue": "1",
-            "maxValue": "2147483647",
-            "cache": "1",
-            "cycle": false
-          }
+          "default": "gen_random_uuid()"
         },
         "user_id": {
           "name": "user_id",
           "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "event_type": {
-          "name": "event_type",
-          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -43,11 +27,36 @@
           "primaryKey": false,
           "notNull": false
         },
-        "meta": {
-          "name": "meta",
-          "type": "jsonb",
+        "party_title": {
+          "name": "party_title",
+          "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
+        },
+        "party_start_at": {
+          "name": "party_start_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "attendance_incident",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "points_half_units": {
+          "name": "points_half_units",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "occurred_at": {
+          "name": "occurred_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
         },
         "created_at": {
           "name": "created_at",
@@ -55,32 +64,35 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "applied_suspension_id": {
+          "name": "applied_suspension_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_by_id": {
+          "name": "revoked_by_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "review_reason": {
+          "name": "review_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
-        "activity_log_event_type_created_at_index": {
-          "name": "activity_log_event_type_created_at_index",
-          "columns": [
-            {
-              "expression": "event_type",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "activity_log_user_id_created_at_index": {
-          "name": "activity_log_user_id_created_at_index",
+        "attendance_one_incident_type_per_party": {
+          "name": "attendance_one_incident_type_per_party",
           "columns": [
             {
               "expression": "user_id",
@@ -89,22 +101,34 @@
               "nulls": "last"
             },
             {
-              "expression": "created_at",
+              "expression": "party_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "type",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
-          "isUnique": false,
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
         },
-        "activity_log_party_id_index": {
-          "name": "activity_log_party_id_index",
+        "attendance_user_occurred_idx": {
+          "name": "attendance_user_occurred_idx",
           "columns": [
             {
-              "expression": "party_id",
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "occurred_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -117,9 +141,9 @@
         }
       },
       "foreignKeys": {
-        "activity_log_user_id_users_id_fk": {
-          "name": "activity_log_user_id_users_id_fk",
-          "tableFrom": "activity_log",
+        "attendance_incidents_user_id_users_id_fk": {
+          "name": "attendance_incidents_user_id_users_id_fk",
+          "tableFrom": "attendance_incidents",
           "tableTo": "users",
           "columnsFrom": [
             "user_id"
@@ -127,7 +151,164 @@
           "columnsTo": [
             "id"
           ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "attendance_incidents_party_id_parties_id_fk": {
+          "name": "attendance_incidents_party_id_parties_id_fk",
+          "tableFrom": "attendance_incidents",
+          "tableTo": "parties",
+          "columnsFrom": [
+            "party_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "attendance_incidents_applied_suspension_id_attendance_suspensions_id_fk": {
+          "name": "attendance_incidents_applied_suspension_id_attendance_suspensions_id_fk",
+          "tableFrom": "attendance_incidents",
+          "tableTo": "attendance_suspensions",
+          "columnsFrom": [
+            "applied_suspension_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "attendance_incidents_revoked_by_id_users_id_fk": {
+          "name": "attendance_incidents_revoked_by_id_users_id_fk",
+          "tableFrom": "attendance_incidents",
+          "tableTo": "users",
+          "columnsFrom": [
+            "revoked_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.attendance_suspensions": {
+      "name": "attendance_suspensions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "level": {
+          "name": "level",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "duration_days": {
+          "name": "duration_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_by_id": {
+          "name": "revoked_by_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "attendance_ban_user_start_idx": {
+          "name": "attendance_ban_user_start_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "starts_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "attendance_suspensions_user_id_users_id_fk": {
+          "name": "attendance_suspensions_user_id_users_id_fk",
+          "tableFrom": "attendance_suspensions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "attendance_suspensions_revoked_by_id_users_id_fk": {
+          "name": "attendance_suspensions_revoked_by_id_users_id_fk",
+          "tableFrom": "attendance_suspensions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "revoked_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
@@ -571,12 +752,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "hidden_by_admin_at": {
-          "name": "hidden_by_admin_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -717,6 +892,13 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "no_show": {
+          "name": "no_show",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {
@@ -954,38 +1136,6 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.settings": {
-      "name": "settings",
-      "schema": "",
-      "columns": {
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "value": {
-          "name": "value",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -1246,12 +1396,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1285,6 +1429,14 @@
     }
   },
   "enums": {
+    "public.attendance_incident": {
+      "name": "attendance_incident",
+      "schema": "public",
+      "values": [
+        "NO_SHOW",
+        "LATE_CANCEL"
+      ]
+    },
     "public.availability": {
       "name": "availability",
       "schema": "public",
@@ -1383,8 +1535,7 @@
         "ACTIVE",
         "SUSPENDED",
         "BANNED",
-        "DEACTIVATED",
-        "DELETED"
+        "DEACTIVATED"
       ]
     }
   },

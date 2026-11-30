@@ -19,8 +19,29 @@
     {
       "idx": 2,
       "version": "7",
-      "when": 1795876500451,
-      "tag": "0002_admin_activity_settings",
+      "when": 1795857133282,
+      "tag": "0002_sudden_lightspeed",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795870075659,
+      "tag": "0003_regular_sinister_six",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795870075660,
+      "tag": "0004_chat_settlements",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796035053394,
+      "tag": "0005_admin_activity_settings",
       "breakpoints": true
     }
   ]

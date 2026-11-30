@@ -23,6 +23,7 @@ import {
   pgEnum,
   pgTable,
   primaryKey,
+  uniqueIndex,
   text,
   timestamp,
   uuid,
@@ -53,6 +54,8 @@ export const availabilityEnum = pgEnum("availability", ["OWNED", "CAFE", "SEEKIN
 export const memberRoleEnum = pgEnum("member_role", ["HOST", "PARTICIPANT"]);
 /** REMOVED = kicked by the host, cannot rejoin (FR-69) */
 export const memberStateEnum = pgEnum("member_state", ["ACTIVE", "LEFT", "REMOVED"]);
+export const attendanceIncidentEnum = pgEnum("attendance_incident", ["NO_SHOW", "LATE_CANCEL"]);
+export const videoModerationEnum = pgEnum("video_moderation_status", ["AUTO", "APPROVED", "HIDDEN"]);
 export const messageTypeEnum = pgEnum("message_type", ["USER", "SYSTEM", "SETTLEMENT"]);
 export const settlementStatusEnum = pgEnum("settlement_status", ["OPEN", "COMPLETED", "CANCELLED"]);
 export const shareStatusEnum = pgEnum("share_status", ["UNPAID", "PAID", "CONFIRMED"]);
@@ -153,6 +156,26 @@ export const games = pgTable("games", {
   maxPlayers: integer(),
 });
 
+/** Owner: B. YouTube metadata only; no video content (FR-130-134). */
+export const gameVideos = pgTable("game_videos", {
+  id: uuid().primaryKey().defaultRandom(),
+  gameKey: text().notNull(), // catalog UUID or normalized custom name
+  gameId: uuid().references(() => games.id, { onDelete: "set null" }),
+  youtubeId: varchar({ length: 11 }).notNull(),
+  title: text().notNull(),
+  channel: text().notNull(),
+  url: text().notNull(),
+  thumbnail: text().notNull(),
+  duration: text(), // ISO 8601 (PT...)
+  language: varchar({ length: 10 }).notNull().default("unknown"),
+  moderationStatus: videoModerationEnum().notNull().default("AUTO"),
+  pinned: boolean().notNull().default(false),
+  fetchedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("game_videos_game_key_youtube_id_uq").on(t.gameKey, t.youtubeId),
+  index("game_videos_game_status_idx").on(t.gameKey, t.moderationStatus),
+]);
+
 /** Owner: B (create/edit/status/cancel). C updates memberCount/status inside join/leave. */
 export const parties = pgTable(
   "parties",
@@ -211,6 +234,7 @@ export const partyMembers = pgTable(
     state: memberStateEnum().notNull().default("ACTIVE"),
     joinedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     leftAt: timestamp({ withTimezone: true }),
+    noShow: boolean().notNull().default(false),
   },
   (t) => [primaryKey({ columns: [t.partyId, t.userId] }), index().on(t.userId, t.state)],
 );
@@ -245,6 +269,40 @@ export const hiddenParties = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.partyId] })],
 );
 
+/** Owner B. Duration and escalation history are kept even after expiry. */
+export const attendanceSuspensions = pgTable("attendance_suspensions", {
+  id: uuid().primaryKey().defaultRandom(),
+  userId: uuid().notNull().references(() => users.id),
+  level: integer().notNull(),
+  durationDays: integer().notNull(),
+  startsAt: timestamp({ withTimezone: true }).notNull(),
+  endsAt: timestamp({ withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+  revokedAt: timestamp({ withTimezone: true }),
+  revokedById: uuid().references(() => users.id),
+}, (t) => [index("attendance_ban_user_start_idx").on(t.userId, t.startsAt)]);
+
+/** Owner B. Points use half-unit integers: late cancellation=1, no-show=2. */
+export const attendanceIncidents = pgTable("attendance_incidents", {
+  id: uuid().primaryKey().defaultRandom(),
+  userId: uuid().notNull().references(() => users.id),
+  // Keep historical penalties even when a pre-start party is deleted.
+  partyId: uuid().references(() => parties.id, { onDelete: "set null" }),
+  partyTitle: text().notNull(),
+  partyStartAt: timestamp({ withTimezone: true }).notNull(),
+  type: attendanceIncidentEnum().notNull(),
+  pointsHalfUnits: integer().notNull(),
+  occurredAt: timestamp({ withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+  appliedSuspensionId: uuid().references(() => attendanceSuspensions.id, { onDelete: "set null" }),
+  revokedAt: timestamp({ withTimezone: true }),
+  revokedById: uuid().references(() => users.id),
+  reviewReason: text(),
+}, (t) => [
+  uniqueIndex("attendance_one_incident_type_per_party").on(t.userId, t.partyId, t.type),
+  index("attendance_user_occurred_idx").on(t.userId, t.occurredAt),
+]);
+
 // ---------------------------------------------------------------- D: chat and settlements
 
 /** Owner: D. senderId is null for system messages. */
@@ -257,29 +315,98 @@ export const messages = pgTable(
       .references(() => parties.id, { onDelete: "cascade" }),
     senderId: uuid().references(() => users.id),
     type: messageTypeEnum().notNull().default("USER"),
-    body: text().notNull(),
-    imageUrl: text(),
-    deletedAt: timestamp({ withTimezone: true }),
+    body: text().notNull(), // "" for an image without a caption
+    imageUrl: text(), // FR-97
+    replyToId: integer(), // FR-105 (reply to an earlier message in the same party)
+    settlementId: uuid(), // type SETTLEMENT: the settlement card this message shows (FR-110)
+    deletedAt: timestamp({ withTimezone: true }), // FR-101: soft delete
     createdAt: createdAt(),
   },
   (t) => [index().on(t.partyId, t.id)],
 );
 
-/** Owner: D */
-export const settlements = pgTable("settlements", {
-  id: uuid().primaryKey().defaultRandom(),
+/** Owner: D. Read pointer per member, for unread counts and "not read by N" (FR-100). */
+export const messageReads = pgTable(
+  "message_reads",
+  {
+    partyId: uuid()
+      .notNull()
+      .references(() => parties.id, { onDelete: "cascade" }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    lastReadId: integer().notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.partyId, t.userId] })],
+);
+
+/** Owner: D. Who was @mentioned in a message (FR-102). */
+export const messageMentions = pgTable(
+  "message_mentions",
+  {
+    messageId: integer()
+      .notNull()
+      .references(() => messages.id, { onDelete: "cascade" }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.messageId, t.userId] }), index().on(t.userId)],
+);
+
+/** Owner: D. Per-party chat settings of a member, e.g. muted notifications (FR-94). */
+export const chatPrefs = pgTable(
+  "chat_prefs",
+  {
+    partyId: uuid()
+      .notNull()
+      .references(() => parties.id, { onDelete: "cascade" }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    muted: boolean().notNull().default(false),
+  },
+  (t) => [primaryKey({ columns: [t.partyId, t.userId] })],
+);
+
+/** Owner: D. Which start time the 2-hour reminder was already posted for (FR-108).
+ *  If the host moves the start time, the reminder is posted again for the new time. */
+export const partyReminders = pgTable("party_reminders", {
   partyId: uuid()
-    .notNull()
+    .primaryKey()
     .references(() => parties.id, { onDelete: "cascade" }),
-  requesterId: uuid()
-    .notNull()
-    .references(() => users.id),
-  item: text().notNull(),
-  totalKrw: integer().notNull(),
-  receivingInfo: text().notNull(),
-  status: settlementStatusEnum().notNull().default("OPEN"),
-  createdAt: createdAt(),
+  startAt: timestamp({ withTimezone: true }).notNull(),
+  sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Owner: D */
+export const settlements = pgTable(
+  "settlements",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    partyId: uuid()
+      .notNull()
+      .references(() => parties.id, { onDelete: "cascade" }),
+    requesterId: uuid()
+      .notNull()
+      .references(() => users.id),
+    item: text().notNull(),
+    totalKrw: integer().notNull(),
+    /** Where to send the money, e.g. "Kakao Bank 3333-01-1234567 (Alice)". No real payments (FR-115). */
+    receivingInfo: text().notNull(),
+    receiptImageUrl: text(), // FR-122
+    status: settlementStatusEnum().notNull().default("OPEN"),
+    lastRemindedAt: timestamp({ withTimezone: true }), // FR-119
+    completedAt: timestamp({ withTimezone: true }),
+    cancelledAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: timestamp({ withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [index().on(t.partyId), check("settlements_total_check", sql`${t.totalKrw} > 0`)],
+);
 
 /** Owner: D */
 export const settlementShares = pgTable(
@@ -293,9 +420,27 @@ export const settlementShares = pgTable(
       .references(() => users.id),
     amountKrw: integer().notNull(),
     status: shareStatusEnum().notNull().default("UNPAID"),
+    paidAt: timestamp({ withTimezone: true }),
+    confirmedAt: timestamp({ withTimezone: true }),
+    /** Client decision: a member who leaves without paying is handled by an admin.
+     *  The requester "asks an admin for help"; the admin then settles the share. */
+    escalatedAt: timestamp({ withTimezone: true }),
+    escalationNote: text(),
+    adminNote: text(),
+    resolvedByAdminId: uuid().references(() => users.id),
   },
-  (t) => [primaryKey({ columns: [t.settlementId, t.userId] })],
+  (t) => [primaryKey({ columns: [t.settlementId, t.userId] }), index().on(t.userId)],
 );
+
+/** Owner: D. Feedback sent from the help center (FR-149). userId is null for guests. */
+export const feedback = pgTable("feedback", {
+  id: uuid().primaryKey().defaultRandom(),
+  userId: uuid().references(() => users.id, { onDelete: "set null" }),
+  category: text().notNull(),
+  message: text().notNull(),
+  contactEmail: text(),
+  createdAt: createdAt(),
+});
 
 // ---------------------------------------------------------------- relations
 // These let you load related rows in one call, e.g.

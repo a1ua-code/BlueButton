@@ -13,7 +13,10 @@ export type CreatePartyInput = {
   capacity: number;
   startAt: string; // ISO string
   locationName: string;
+  address?: string;
   region?: string;
+  lat?: number;
+  lng?: number;
   availability: Availability;
   availabilityNote?: string;
   description?: string;
@@ -24,11 +27,57 @@ export type CreatePartyInput = {
 export const createParty = (input: CreatePartyInput) =>
   api<{ party: { id: string }; redirectTo: string }>("/parties", { method: "POST", body: input });
 
+export type EditableParty = {
+  id: string;
+  title: string;
+  gameId: string | null;
+  gameName: string;
+  capacity: number;
+  memberCount: number;
+  startAt: string;
+  locationName: string;
+  address: string | null;
+  region: string | null;
+  availability: Availability;
+  availabilityNote: string | null;
+  description: string | null;
+  beginnerFriendly: boolean;
+  status: PartyStatus;
+  locked: boolean;
+};
+
+export type UpdatePartyInput = CreatePartyInput & {
+  removePassword?: boolean;
+};
+
+export const fetchPartyForEdit = (id: string) =>
+  api<{ party: EditableParty }>(`/parties/${id}/edit`).then((r) => r.party);
+
+export const updateParty = (id: string, input: UpdatePartyInput) =>
+  api<{ party: { id: string; status: PartyStatus; changes: string[] } }>(`/parties/${id}`, {
+    method: "PATCH", body: input,
+  });
+
 export const setPartyStatus = (id: string, status: "RECRUITING" | "CLOSED") =>
   api<{ status: PartyStatus }>(`/parties/${id}/status`, { method: "POST", body: { status } });
 
 export const cancelParty = (id: string) =>
   api<{ status: PartyStatus }>(`/parties/${id}/cancel`, { method: "POST" });
+
+export const transferPartyHost = (id: string, newHostUserId: string) =>
+  api<{ transfer: { newHostId: string; newHostNickname: string } }>(`/parties/${id}/transfer-host`, {
+    method: "POST", body: { newHostUserId },
+  });
+
+export const kickPartyMember = (id: string, userId: string) =>
+  api<{ result: { status: PartyStatus; removedUserId: string } }>(
+    `/parties/${id}/members/${userId}`, { method: "DELETE" },
+  );
+
+export const reportPartyNoShow = (id: string, userId: string) =>
+  api<{ result: { userId: string; pointsAdded: number; suspendedUntil: string | null } }>(
+    `/parties/${id}/members/${userId}/no-show`, { method: "POST" },
+  );
 
 // ---- C: browsing and joining
 
@@ -78,7 +127,7 @@ export const joinParty = (id: string, password?: string) =>
   });
 
 export const leaveParty = (id: string) =>
-  api<{ status: PartyStatus }>(`/parties/${id}/leave`, { method: "POST" });
+  api<{ deleted: boolean; status?: PartyStatus; lateCancellation?: { pointsAdded: number; suspendedUntil: string | null } | null }>(`/parties/${id}/leave`, { method: "POST" });
 
 export const addBookmark = (id: string) =>
   api<{ bookmarked: boolean }>(`/parties/${id}/bookmark`, { method: "PUT" });

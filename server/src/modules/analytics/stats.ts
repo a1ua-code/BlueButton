@@ -6,7 +6,8 @@
 //  - fill rate: parties that ever became FULL / parties created
 //  - time to closing: first time a party became FULL or CLOSED minus its creation time
 //  - cancellation share: cancelled parties / parties created
-//  - no-show rate: no-show marks / participants of parties that already started
+//  - no-show rate: participants marked no-show (B's attendance feature) / participants of
+//    parties that already started
 // All numbers cover parties CREATED in the chosen window (default: last 30 days).
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
@@ -83,8 +84,8 @@ export async function matching(days: number) {
 
   const [noShow] = await rows(sql`
     SELECT
-      (SELECT count(*) FROM activity_log a JOIN parties p ON p.id = a.party_id
-         WHERE a.event_type = 'member.no_show' AND p.created_at >= ${since})       AS no_shows,
+      (SELECT count(*) FROM party_members m JOIN parties p ON p.id = m.party_id
+         WHERE m.no_show AND p.created_at >= ${since})                              AS no_shows,
       (SELECT count(*) FROM party_members m JOIN parties p ON p.id = m.party_id
          WHERE m.role = 'PARTICIPANT' AND m.state = 'ACTIVE' AND p.start_at <= now()
            AND p.status <> 'CANCELLED' AND p.created_at >= ${since})               AS participants
@@ -165,9 +166,9 @@ export async function flaggedUsers() {
     SELECT u.id, u.nickname, u.status,
       (SELECT count(*) FROM reports r
          WHERE r.status = 'OPEN' AND r.target_type = 'USER' AND r.target_id = u.id::text)       AS open_reports,
-      (SELECT count(*) FROM activity_log a
-         WHERE a.user_id = u.id AND a.event_type = 'member.no_show'
-           AND a.created_at > now() - interval '30 days')                                     AS no_shows_30d,
+      (SELECT count(*) FROM attendance_incidents i
+         WHERE i.user_id = u.id AND i.type = 'NO_SHOW' AND i.revoked_at IS NULL
+           AND i.occurred_at > now() - interval '30 days')                                    AS no_shows_30d,
       (SELECT count(*) FROM parties p
          WHERE p.host_id = u.id AND p.created_at > now() - interval '1 hour')                 AS parties_last_hour
     FROM users u

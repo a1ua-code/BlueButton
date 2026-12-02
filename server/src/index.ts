@@ -3,6 +3,9 @@ import { createServer } from "node:http";
 import { createApp } from "./app";
 import { config } from "./config";
 import { pool } from "./db";
+import { registerActivityListeners } from "./modules/analytics/track";
+import { registerEmailNotifications } from "./modules/email/notifications";
+import { emailMode } from "./modules/email/service";
 import { initChatSocket } from "./modules/chat/socket";
 
 async function main() {
@@ -10,9 +13,14 @@ async function main() {
 
   const httpServer = createServer(createApp());
   initChatSocket(httpServer);
+  registerActivityListeners();
+  registerEmailNotifications();
 
   httpServer.listen(config.port, () => {
     console.log(`API ready on http://localhost:${config.port}  (health check: /api/health)`);
+    if (emailMode() === "console") {
+      console.log("Emails: development mode - they are printed here instead of being sent (set SMTP_* in server/.env to send).");
+    }
   });
 }
 

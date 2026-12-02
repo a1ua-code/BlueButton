@@ -1,7 +1,12 @@
 // The frame around every page: top bar on desktop, bottom tab bar on phones (SRS IR-01, IR-02).
 // To add a page to the navigation, add it to NAV_ITEMS.
+import { useQuery } from "@tanstack/react-query";
 import { NavLink, Outlet, useNavigate } from "react-router";
+import { resendVerification } from "../../api/auth";
+import { errorMessage } from "../../api/client";
+import { fetchPublicSettings } from "../../api/users";
 import { useAuth } from "../../auth/AuthContext";
+import { setTimeZone } from "../../lib/format";
 import { Button, ButtonLink, useToast } from "../ui";
 
 const NAV_ITEMS = [
@@ -23,6 +28,13 @@ export function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
+  // Admin-controlled settings (FR-16): display time zone and an optional announcement banner.
+  const settings = useQuery({
+    queryKey: ["settings"],
+    queryFn: fetchPublicSettings,
+    staleTime: 5 * 60_000,
+  });
+  if (settings.data) setTimeZone(settings.data.timeZone);
 
   async function handleLogout() {
     await logout();
@@ -91,6 +103,34 @@ export function AppLayout() {
           </div>
         </div>
       </header>
+
+      {settings.data?.announcement && (
+        <div role="status" className="bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
+          <span aria-hidden="true">📢 </span>
+          {settings.data.announcement}
+        </div>
+      )}
+
+      {user && !user.emailVerified && user.role !== "ADMIN" && (
+        <div role="status" className="bg-sky-50 px-4 py-2 text-center text-sm text-sky-900">
+          <span aria-hidden="true">✉️ </span>
+          Please verify your email ({user.email}) to create, join or bookmark parties.{" "}
+          <button
+            type="button"
+            className="font-semibold underline"
+            onClick={async () => {
+              try {
+                const r = await resendVerification();
+                (r.sent ? toast.success : toast.info)(r.message);
+              } catch (err) {
+                toast.error(errorMessage(err));
+              }
+            }}
+          >
+            Resend email
+          </button>
+        </div>
+      )}
 
       <main id="main-content" className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <Outlet />

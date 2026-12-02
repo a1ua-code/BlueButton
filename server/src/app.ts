@@ -5,9 +5,10 @@ import path from "node:path";
 import cookieParser from "cookie-parser";
 import express from "express";
 import { notFound } from "./lib/errors";
-import { loadUser, requireAdmin } from "./middleware/auth";
+import { loadUser, requireAdmin, requireVerifiedForChanges } from "./middleware/auth";
 import { errorHandler } from "./middleware/error";
 import { adminRouter } from "./modules/admin/routes";
+import { trackRequests } from "./modules/analytics/track";
 import { authRouter } from "./modules/auth/routes";
 import { chatMeRouter, chatRouter } from "./modules/chat/routes";
 import { uploadDir } from "./modules/chat/uploads";
@@ -16,6 +17,9 @@ import { gamesRouter, partiesHostRouter } from "./modules/parties/routes";
 import { placesRouter } from "./modules/places/routes";
 import { adminVideosRouter, gameVideosRouter, partyVideosRouter } from "./modules/videos/routes";
 import { meRouter, partiesPublicRouter } from "./modules/participation/routes";
+import { reportsRouter } from "./modules/reports/routes";
+import { getSettings } from "./modules/settings/service";
+import { profileRouter, usersRouter } from "./modules/users/routes";
 import {
   partySettlementsRouter,
   settlementsAdminRouter,
@@ -29,18 +33,31 @@ export function createApp() {
   app.use(express.json({ limit: "1mb" }));
   app.use(cookieParser());
   app.use(loadUser); // sets req.user when a valid session cookie is present
+  app.use(trackRequests); // logs party searches and views for statistics (A)
 
   app.get("/api/health", (_req, res) => {
     res.json({ ok: true });
   });
 
+  // Public settings the client needs (time zone, announcement banner). A
+  app.get("/api/settings", async (_req, res) => {
+    const { timeZone, announcement } = await getSettings();
+    res.json({ settings: { timeZone, announcement } });
+  });
+
   // Uploaded chat photos and receipts (random file names, EXIF removed). D
   app.use("/uploads", express.static(uploadDir, { maxAge: "7d", index: false }));
+
+  // Unconfirmed accounts can browse but not create, join, bookmark, chat or settle (FR-20, D8). A
+  app.use(["/api/parties", "/api/settlements", "/api/me/bookmarks", "/api/me/settlements"], requireVerifiedForChanges);
 
   app.use("/api/auth", authRouter); //                A
   app.use("/api/admin/settlements", requireAdmin, settlementsAdminRouter); // D
   app.use("/api/admin/feedback", requireAdmin, feedbackAdminRouter); //       D
   app.use("/api/admin", requireAdmin, adminRouter); // A
+  app.use("/api/me", profileRouter); //               A  profile, deactivate, delete
+  app.use("/api/users", usersRouter); //              A  public profiles
+  app.use("/api/reports", reportsRouter); //          A
   app.use("/api/admin/videos", requireAdmin, adminVideosRouter); // B: moderation API for A UI
   app.use("/api/games", gamesRouter); //              B
   app.use("/api/games", gameVideosRouter); //        B: catalog video metadata

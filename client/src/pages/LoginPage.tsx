@@ -1,4 +1,4 @@
-// OWNER: A  (SRS FR-05; password reset FR-06 is TODO)
+// OWNER: A  (SRS FR-05; "Forgot password?" leads to FR-06)
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { errorMessage } from "../api/client";
@@ -51,6 +51,11 @@ export function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+          <p className="-mt-2 text-right text-sm">
+            <Link to="/forgot-password" className="text-brand-700 hover:underline">
+              Forgot password?
+            </Link>
+          </p>
           {error && (
             <p className="text-sm text-red-600" role="alert">
               {error}

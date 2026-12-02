@@ -4,7 +4,7 @@ import { Route, Routes } from "react-router";
 import { RequireAuth } from "./auth/AuthContext";
 import { AppLayout } from "./components/layout/AppLayout";
 import { ChatNotifier } from "./components/chat/ChatNotifier";
-import { AdminPage } from "./pages/AdminPage";
+import { AdminPage } from "./pages/admin/AdminPage";
 import { AdminSettlementsPage } from "./pages/AdminSettlementsPage";
 import { ChatPage } from "./pages/ChatPage";
 import { CafesPage } from "./pages/CafesPage";
@@ -12,13 +12,18 @@ import { BookmarksPage } from "./pages/BookmarksPage";
 import { CreatePartyPage } from "./pages/CreatePartyPage";
 import { EditPartyPage } from "./pages/EditPartyPage";
 import { HelpPage } from "./pages/HelpPage";
+import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MyPartiesPage } from "./pages/MyPartiesPage";
 import { MySettlementsPage } from "./pages/MySettlementsPage";
 import { PartyDetailPage } from "./pages/PartyDetailPage";
 import { PartyListPage } from "./pages/PartyListPage";
-import { NotFoundPage, ProfilePage } from "./pages/placeholders";
+import { NotFoundPage } from "./pages/placeholders";
+import { ProfilePage } from "./pages/ProfilePage";
+import { PublicProfilePage } from "./pages/PublicProfilePage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { ResetPasswordPage } from "./pages/ResetPasswordPage";
+import { VerifyEmailPage } from "./pages/VerifyEmailPage";
 
 export function App() {
   return (
@@ -36,8 +41,12 @@ export function App() {
         <Route path="parties/:id" element={<PartyDetailPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
+        <Route path="verify-email" element={<VerifyEmailPage />} />
+        <Route path="forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="reset-password" element={<ResetPasswordPage />} />
         <Route path="cafes" element={<CafesPage />} />
         <Route path="help" element={<HelpPage />} />
+        <Route path="users/:id" element={<PublicProfilePage />} />
 
         {/* Logged-in users only */}
         <Route

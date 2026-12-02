@@ -16,6 +16,7 @@ import {
 } from "../api/parties";
 import type { PartyDetail } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
+import { ReportButton } from "../components/report/ReportButton";
 import {
   Badge,
   Button,
@@ -57,7 +58,13 @@ export function PartyDetailPage() {
               </h1>
               <p className="mt-2 text-lg font-semibold text-brand-700">{party.gameName}</p>
             </div>
-            <StatusBadge status={party.status} />
+            <div className="flex flex-col items-end gap-1">
+              <StatusBadge status={party.status} />
+              {party.hiddenByAdmin && <Badge tone="gray">Hidden by admin</Badge>}
+              {!party.isHost && (
+                <ReportButton targetType="PARTY" targetId={party.id} label="Report party" />
+              )}
+            </div>
           </div>
 
           {/* Main facts first (IR-13) */}
@@ -79,7 +86,12 @@ export function PartyDetailPage() {
                 <span className="block text-sm text-slate-500">{party.availabilityNote}</span>
               )}
             </Fact>
-            <Fact label="Host">{party.host.nickname}</Fact>
+            <Fact label="Host">
+              {/* A: host profile with reliability numbers (FR-10, FR-83) */}
+              <Link to={`/users/${party.host.id}`} className="text-brand-700 hover:underline">
+                {party.host.nickname}
+              </Link>
+            </Fact>
             {party.beginnerFriendly && (
               <Fact label="Level">
                 <Badge tone="green">Beginner friendly</Badge>

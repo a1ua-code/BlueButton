@@ -7,10 +7,17 @@
 // after requireUser has run).
 import type { NextFunction, Request, Response } from "express";
 import type { Role } from "../db/schema";
-import { forbidden, unauthorized } from "../lib/errors";
+import { AppError, forbidden, unauthorized } from "../lib/errors";
 import { findUserBySession, SESSION_COOKIE } from "../modules/auth/service";
 
-export type AuthUser = { id: string; email: string; nickname: string; role: Role };
+export type AuthUser = {
+  id: string;
+  email: string;
+  nickname: string;
+  role: Role;
+  /** True once the user clicked the link in the confirmation email (FR-20). */
+  emailVerified: boolean;
+};
 
 declare global {
   namespace Express {
@@ -45,4 +52,21 @@ export function requireAdmin(req: Request, _res: Response, next: NextFunction) {
 export function currentUser(req: Request): AuthUser {
   if (!req.user) throw unauthorized();
   return req.user;
+}
+
+/**
+ * Blocks changes (create, join, bookmark, chat, settle...) until the email is confirmed
+ * (FR-20, SDD decision D8). Reading is always allowed, so new users can look around.
+ * Mounted in app.ts in front of the party, chat and settlement routes.
+ */
+export function requireVerifiedForChanges(req: Request, _res: Response, next: NextFunction) {
+  const reading = req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS";
+  if (!reading && req.user && !req.user.emailVerified && req.user.role !== "ADMIN") {
+    throw new AppError(
+      403,
+      "EMAIL_NOT_VERIFIED",
+      "Please confirm your email first. We sent you a link - you can resend it from the banner at the top.",
+    );
+  }
+  next();
 }

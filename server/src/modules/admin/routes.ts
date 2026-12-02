@@ -14,6 +14,7 @@ import { track } from "../analytics/track";
 import * as stats from "../analytics/stats";
 import { listReports, resolveReport } from "../reports/service";
 import { getSettings, settingsSchema, updateSettings } from "../settings/service";
+import { emailMode, recentEmails } from "../email/service";
 
 export const adminRouter = Router();
 
@@ -174,6 +175,12 @@ const resolveSchema = z.object({
 adminRouter.post("/reports/:id/resolve", async (req, res) => {
   const input = parse(resolveSchema, req.body);
   res.json({ report: await resolveReport(param(req, "id"), currentUser(req), input) });
+});
+
+// ---------------------------------------------------------------- email log (FR-26)
+
+adminRouter.get("/emails", async (_req, res) => {
+  res.json({ mode: emailMode(), emails: await recentEmails() });
 });
 
 // ---------------------------------------------------------------- settings (FR-16)

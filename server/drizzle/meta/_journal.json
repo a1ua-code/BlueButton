@@ -43,6 +43,13 @@
       "when": 1796035053394,
       "tag": "0005_admin_activity_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796173045232,
+      "tag": "0006_email",
+      "breakpoints": true
     }
   ]
 }

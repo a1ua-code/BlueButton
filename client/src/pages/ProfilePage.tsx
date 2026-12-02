@@ -1,14 +1,22 @@
 // My profile: edit nickname/bio, see my reliability numbers, deactivate or delete my account.
 // OWNER: A  (SRS FR-07, FR-08, FR-10)
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { errorMessage, fieldErrors } from "../api/client";
-import { deactivateAccount, deleteAccount, fetchMyProfile, updateMyProfile } from "../api/users";
+import {
+  deactivateAccount,
+  deleteAccount,
+  fetchMyProfile,
+  updateEmailPrefs,
+  updateMyProfile,
+  type EmailPrefs,
+} from "../api/users";
 import { useAuth } from "../auth/AuthContext";
 import { ReliabilityStatsCard } from "../components/profile/ReliabilityStatsCard";
 import {
   Button,
+  Checkbox,
   Card,
   ErrorBox,
   LoadingBlock,
@@ -44,6 +52,7 @@ export function ProfilePage() {
       />
       <ReliabilityStatsCard stats={profile.stats} />
       <EditProfileCard nickname={profile.nickname} bio={profile.bio ?? ""} />
+      <EmailPrefsCard prefs={profile.emailPrefs} verified={profile.emailVerified} />
       <DangerZone />
     </div>
   );
@@ -230,6 +239,43 @@ function DangerZone() {
           </form>
         </div>
       )}
+    </Card>
+  );
+}
+
+/** Optional emails on/off (FR-25). Security emails (verify, reset) are always sent. */
+function EmailPrefsCard({ prefs, verified }: { prefs: EmailPrefs; verified: boolean }) {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const [partyUpdates, setPartyUpdates] = useState(prefs.partyUpdates);
+  const mutation = useMutation({
+    mutationFn: updateEmailPrefs,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["my-profile"] });
+      toast.success("Email preferences saved");
+    },
+    onError: (err) => {
+      setPartyUpdates(prefs.partyUpdates); // undo the optimistic change
+      toast.error(errorMessage(err));
+    },
+  });
+  return (
+    <Card>
+      <h2 className="mb-1 font-semibold">Email notifications</h2>
+      <p className="mb-4 text-sm text-slate-500">
+        {verified
+          ? "Account and security emails are always sent."
+          : "Your email isn't verified yet, so we only send account emails."}
+      </p>
+      <Checkbox
+        label="Party updates — when a party I joined is changed, cancelled or gets a new host"
+        checked={partyUpdates}
+        disabled={mutation.isPending}
+        onChange={(e) => {
+          setPartyUpdates(e.target.checked);
+          mutation.mutate({ partyUpdates: e.target.checked });
+        }}
+      />
     </Card>
   );
 }

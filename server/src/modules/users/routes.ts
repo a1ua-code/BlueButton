@@ -31,6 +31,11 @@ profileRouter.patch("/profile", requireUser, async (req, res) => {
   res.json({ profile: await users.updateProfile(currentUser(req), input) });
 });
 
+profileRouter.patch("/email-preferences", requireUser, async (req, res) => {
+  const prefs = parse(z.object({ partyUpdates: z.boolean() }).partial(), req.body);
+  res.json({ emailPrefs: await users.updateEmailPrefs(currentUser(req), prefs) });
+});
+
 profileRouter.post("/deactivate", requireUser, async (req, res) => {
   const { password } = parse(passwordSchema, req.body);
   await users.deactivateAccount(currentUser(req), password);

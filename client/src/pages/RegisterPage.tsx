@@ -39,7 +39,7 @@ export function RegisterPage() {
     setFormError("");
     try {
       await register(form);
-      toast.success("Welcome to B&B!");
+      toast.success("Welcome to B&B! Check your inbox to verify your email.");
       navigate(params.get("next") || "/", { replace: true });
     } catch (err) {
       setErrors(fieldErrors(err));

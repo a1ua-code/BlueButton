@@ -10,6 +10,7 @@ export type User = {
   email: string;
   nickname: string;
   role: Role;
+  emailVerified: boolean;
 };
 
 export type Game = {

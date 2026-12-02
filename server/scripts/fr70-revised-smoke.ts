@@ -39,7 +39,7 @@ async function main() {
     })),
   ).returning();
   userIds = [host.id, target.id, outsider.id, admin.id];
-  const auth = (u: typeof host): AuthUser => ({ id: u.id, nickname: u.nickname, email: u.email, role: u.role });
+  const auth = (u: typeof host): AuthUser => ({ id: u.id, nickname: u.nickname, email: u.email, role: u.role, emailVerified: true });
 
   async function party(offsetHours: number, withTarget = true, cancelled = false) {
     const [row] = await db.insert(parties).values({

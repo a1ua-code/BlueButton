@@ -35,7 +35,12 @@ export type PartySummary = {
   locked: boolean; // password-protected
 };
 
-export type PartyMember = { id: string; nickname: string; role: "HOST" | "PARTICIPANT"; noShow: boolean };
+export type PartyMember = {
+  id: string;
+  nickname: string;
+  role: "HOST" | "PARTICIPANT";
+  noShow: boolean;
+};
 
 export type PartyDetail = PartySummary & {
   description: string | null;
@@ -44,6 +49,7 @@ export type PartyDetail = PartySummary & {
   host: { id: string; nickname: string };
   isMember: boolean;
   isHost: boolean;
+  isBookmarked: boolean;
   members?: PartyMember[]; // only present for members
   hiddenByAdmin?: boolean; // only true when an admin hid it (admins only see it then)
 };

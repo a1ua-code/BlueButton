@@ -1,11 +1,7 @@
 // Pages that are planned but not built yet. When you build one, move it to its own file
 // in this folder and update the import in App.tsx.
 import { Link } from "react-router";
-import { ComingSoon, EmptyState } from "../components/ui";
-
-export const BookmarksPage = () => (
-  <ComingSoon title="Bookmarks" owner="C" requirements="FR-74 to FR-79" />
-);
+import { EmptyState } from "../components/ui";
 
 export function NotFoundPage() {
   return (

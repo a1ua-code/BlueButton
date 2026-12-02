@@ -1,28 +1,28 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-50: #f9f6ff;
-  --color-brand-100: #eee5ff;
-  --color-brand-200: #d9c5ff;
-  --color-brand-300: #c5a5ff;
-  --color-brand-400: #b18bff;
-  --color-brand-500: #a477ff;
-  --color-brand-600: #6348cb;
-  --color-brand-700: #5136b1;
-  --color-brand-800: #1b0d39;
+  --color-brand-50: #f5f9ff;
+  --color-brand-100: #e3efff;
+  --color-brand-200: #c2dbff;
+  --color-brand-300: #9fc5ff;
+  --color-brand-400: #7aafff;
+  --color-brand-500: #669fff;
+  --color-brand-600: #2563c7;
+  --color-brand-700: #1d4fad;
+  --color-brand-800: #0d2039;
   --color-coral: #ff716b;
   --color-sunshine: #ffd166;
   --color-mint: #a7e7cb;
-  --color-slate-900: #1b0d39;
-  --color-slate-800: #302246;
-  --color-slate-700: #4b3e60;
-  --color-slate-600: #615572;
-  --color-slate-500: #736680;
-  --color-slate-400: #7b7088;
-  --color-slate-300: #d5cddd;
-  --color-slate-200: #e7e0ef;
-  --color-slate-100: #f1ecf8;
-  --color-slate-50: #f9f6ff;
+  --color-slate-900: #0d2039;
+  --color-slate-800: #223246;
+  --color-slate-700: #3e4d60;
+  --color-slate-600: #556272;
+  --color-slate-500: #667280;
+  --color-slate-400: #707b88;
+  --color-slate-300: #cdd5dd;
+  --color-slate-200: #e0e7ef;
+  --color-slate-100: #ecf1f8;
+  --color-slate-50: #f5f9ff;
   --font-sans:
     "Pretendard", "Inter", ui-sans-serif, system-ui, "Apple SD Gothic Neo", "Malgun Gothic",
     sans-serif;
@@ -30,16 +30,16 @@
 
 body {
   margin: 0;
-  background: #f9f6ff;
-  color: #1b0d39;
+  background: #f5f9ff;
+  color: #0d2039;
   -webkit-font-smoothing: antialiased;
 }
 ::selection {
-  background: #d9c5ff;
-  color: #1b0d39;
+  background: #c2dbff;
+  color: #0d2039;
 }
 :focus-visible {
-  outline: 3px solid #6348cb;
+  outline: 3px solid #2563c7;
   outline-offset: 4px;
 }
 button,
@@ -55,7 +55,7 @@ select {
 }
 select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236348CB' stroke-width='2'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%232563C7' stroke-width='2'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
   background-position: right 12px center;
   background-repeat: no-repeat;
   padding-right: 2.5rem;
@@ -77,14 +77,14 @@ select {
   place-items: center;
   width: 42px;
   height: 42px;
-  border: 2px solid #1b0d39;
+  border: 2px solid #0d2039;
   border-radius: 13px;
-  background: #a477ff;
-  color: #1b0d39;
+  background: #669fff;
+  color: #0d2039;
   font-size: 36px;
   line-height: 1;
   transform: rotate(-8deg);
-  box-shadow: 2px 3px 0 #1b0d39;
+  box-shadow: 2px 3px 0 #0d2039;
 }
 .eyebrow {
   font-size: 0.75rem;
@@ -99,10 +99,10 @@ select {
   align-items: center;
   min-height: 470px;
   padding: 48px;
-  border: 1px solid #35204f;
+  border: 1px solid #20354f;
   border-radius: 32px;
-  background: #1b0d39;
-  color: #f9f6ff;
+  background: #0d2039;
+  color: #f5f9ff;
   overflow: hidden;
 }
 .hero-copy {
@@ -113,7 +113,7 @@ select {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #d9c5ff;
+  color: #c2dbff;
 }
 .hero-spark {
   color: #ffd166;
@@ -128,12 +128,12 @@ select {
   max-width: 560px;
 }
 .hero-copy h1 span {
-  color: #a477ff;
+  color: #669fff;
 }
 .hero-description {
   max-width: 425px;
   margin: 22px 0 28px;
-  color: #e0d5ef;
+  color: #d5e1ef;
   font-size: 1.0625rem;
   line-height: 1.75;
 }
@@ -141,24 +141,24 @@ select {
   min-height: 50px;
 }
 .hero-copy a:first-child {
-  background: #a477ff;
-  color: #1b0d39;
-  box-shadow: 0 4px 0 #0c041c;
+  background: #669fff;
+  color: #0d2039;
+  box-shadow: 0 4px 0 #04101c;
 }
 .hero-copy a:first-child:hover {
-  background: #c5a5ff;
+  background: #9fc5ff;
 }
 .hero-find {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #bca8dc;
+  border: 1px solid #a8bfdc;
   border-radius: 12px;
   padding: 12px 24px;
   font-weight: 700;
 }
 .hero-find:hover {
-  background: #35204f;
+  background: #20354f;
 }
 .hero-copy :focus-visible {
   outline-color: #ffd166;
@@ -168,7 +168,7 @@ select {
   gap: 8px;
   margin-top: 26px;
   font-size: 0.8125rem;
-  color: #d9c5ff;
+  color: #c2dbff;
 }
 .hero-footnote span {
   color: #a7e7cb;
@@ -190,10 +190,10 @@ select {
   font-size: 0.6875rem;
   font-weight: 800;
   letter-spacing: 0.1em;
-  border-bottom: 1px solid #d9c5ff;
+  border-bottom: 1px solid #c2dbff;
 }
 .clubhouse-strip > span:nth-child(even) {
-  color: #6348cb;
+  color: #2563c7;
   font-size: 22px;
 }
 .party-discovery {
@@ -214,29 +214,29 @@ select {
 }
 .discovery-heading > p {
   font-size: 0.875rem;
-  color: #615572;
+  color: #556272;
 }
 .search-bar {
   padding: 10px;
-  border: 1px solid #e7e0ef;
+  border: 1px solid #e0e7ef;
   background: white;
   border-radius: 20px;
-  box-shadow: 0 4px 16px #1b0d3904;
+  box-shadow: 0 4px 16px #0d203904;
 }
 .search-bar input {
   border-color: transparent;
-  background: #f9f6ff;
+  background: #f5f9ff;
   box-shadow: none;
   min-width: 0;
 }
 .clubhouse-card {
-  box-shadow: 0 5px 20px #1b0d3905;
+  box-shadow: 0 5px 20px #0d203905;
 }
 .party-invitation {
   height: 100%;
   overflow: hidden;
   border-radius: 24px;
-  box-shadow: 0 5px 0 #e7e0ef;
+  box-shadow: 0 5px 0 #e0e7ef;
 }
 .invitation-banner {
   display: flex;
@@ -245,13 +245,13 @@ select {
   height: 78px;
   margin: -20px -20px 20px;
   padding: 16px 20px;
-  background: #eee5ff;
-  border-bottom: 1px solid #d9c5ff;
-  color: #5136b1;
+  background: #e3efff;
+  border-bottom: 1px solid #c2dbff;
+  color: #1d4fad;
   font-size: 0.6875rem;
   letter-spacing: 0.16em;
   font-weight: 850;
-  background-image: radial-gradient(#a477ff66 1px, transparent 1px);
+  background-image: radial-gradient(#669fff66 1px, transparent 1px);
   background-size: 13px 13px;
 }
 .invitation-dice {
@@ -261,12 +261,12 @@ select {
   width: 50px;
   font-size: 48px;
   line-height: 1;
-  color: #1b0d39;
-  background: #a477ff;
-  border: 2px solid #1b0d39;
+  color: #0d2039;
+  background: #669fff;
+  border: 2px solid #0d2039;
   border-radius: 12px;
   transform: rotate(12deg);
-  box-shadow: 3px 3px 0 #1b0d39;
+  box-shadow: 3px 3px 0 #0d2039;
 }
 .party-invitation:nth-child(3n + 2) .invitation-dice {
   background: #ffd166;
@@ -281,28 +281,28 @@ select {
   gap: 8px;
   margin-top: 20px;
   padding-top: 14px;
-  border-top: 2px dashed #e7e0ef;
+  border-top: 2px dashed #e0e7ef;
   font-size: 0.8125rem;
   font-weight: 750;
-  color: #6348cb;
+  color: #2563c7;
 }
 .party-detail-main {
-  border-top: 7px solid #a477ff;
+  border-top: 7px solid #669fff;
 }
 .party-facts dd {
   overflow-wrap: anywhere;
 }
 .join-panel {
-  border: 2px solid #d9c5ff;
+  border: 2px solid #c2dbff;
 }
 .wizard-step {
   border-radius: 16px;
   padding: 14px 12px;
-  background: #eee5ff;
+  background: #e3efff;
 }
 .wizard-step-active {
   background: white;
-  box-shadow: 0 0 0 2px #6348cb;
+  box-shadow: 0 0 0 2px #2563c7;
 }
 .wizard-intro {
   display: flex;
@@ -310,7 +310,7 @@ select {
   gap: 16px;
   margin-bottom: 28px;
   padding-bottom: 24px;
-  border-bottom: 1px solid #eee5ff;
+  border-bottom: 1px solid #e3efff;
 }
 .wizard-intro > span {
   display: grid;
@@ -319,8 +319,8 @@ select {
   width: 56px;
   height: 56px;
   border-radius: 16px;
-  background: #eee5ff;
-  color: #6348cb;
+  background: #e3efff;
+  color: #2563c7;
   font-size: 36px;
   transform: rotate(-5deg);
 }
@@ -333,7 +333,7 @@ select {
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .party-invitation:hover {
     transform: translateY(-4px);
-    box-shadow: 0 9px 0 #d9c5ff;
+    box-shadow: 0 9px 0 #c2dbff;
   }
 }
 @media (min-width: 1024px) {

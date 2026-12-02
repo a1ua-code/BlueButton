@@ -2,9 +2,9 @@
 // Listens to B's party events; nothing in B's code had to change. Members can switch these
 // emails off in their profile (FR-25), and they only go to verified, active accounts.
 import { and, eq, ne } from "drizzle-orm";
-import { db, parties, partyMembers } from "../../db";
+import { db, parties, partyMembers, users } from "../../db";
 import { events } from "../../events";
-import { appUrl, notifyByEmail } from "./service";
+import { appUrl, notifyByEmail, sendEmail } from "./service";
 
 async function party(partyId: string) {
   const [p] = await db
@@ -67,4 +67,20 @@ export function registerEmailNotifications() {
       });
     }
   });
+}
+
+/** Email every active admin that a settlement share was escalated (D's settlements module). */
+export async function emailAdminsAboutEscalation(partyId: string, note: string | null | undefined) {
+  const p = await party(partyId);
+  const admins = await db
+    .select({ id: users.id, email: users.email })
+    .from(users)
+    .where(and(eq(users.role, "ADMIN"), eq(users.status, "ACTIVE")));
+  for (const a of admins)
+    sendEmail({
+      to: a.email,
+      userId: a.id,
+      template: "settlementEscalated",
+      data: { title: p?.title ?? "a party", note: note ?? "", url: appUrl("/admin?tab=settlements") },
+    });
 }

@@ -13,6 +13,7 @@ import { events } from "../../events";
 import { badRequest, conflict, forbidden, notFound } from "../../lib/errors";
 import type { AuthUser } from "../../middleware/auth";
 import { postSystemMessage } from "../chat/socket";
+import { emailAdminsAboutEscalation } from "../email/notifications";
 import { isMember } from "../participation/service";
 import { activeMembers } from "../chat/members";
 import {
@@ -445,7 +446,7 @@ export async function escalateShare(
     .set({ escalatedAt: new Date(), escalationNote: note })
     .where(and(eq(settlementShares.settlementId, id), eq(settlementShares.userId, shareUserId)));
   events.emit("settlement.updated", { partyId: settlement.partyId, settlementId: id });
-  // TODO (A): when notify() exists, email the admins here.
+  void emailAdminsAboutEscalation(settlement.partyId, note).catch(() => {});
   return viewOne(id);
 }
 

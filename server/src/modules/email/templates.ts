@@ -86,6 +86,15 @@ export const templates = {
     const p = [`Hi ${d.nickname},`, `${d.newHost} is now the host of "${d.title}".`];
     return { subject: `New host for "${d.title}"`, text: text(p, d.url), html: layout("New host", p, { label: "See the party", url: d.url }) };
   },
+
+  /** To admins: a member asked for help with an unpaid settlement share. */
+  settlementEscalated: (d: { title: string; note: string; url: string }): EmailContent => {
+    const p = [
+      `A settlement for "${d.title}" was escalated to the admins.`,
+      d.note ? `Note from the requester: ${d.note}` : "No note was added.",
+    ];
+    return { subject: `Settlement needs review: "${d.title}"`, text: text(p, d.url), html: layout("Settlement escalated", p, { label: "Open the queue", url: d.url }) };
+  },
 };
 
 export type Template = keyof typeof templates;

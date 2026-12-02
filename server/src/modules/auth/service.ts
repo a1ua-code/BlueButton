@@ -1,9 +1,6 @@
 // Accounts and sessions. OWNER: A  (SRS FR-01 to FR-10, FR-17 to FR-19)
-//
-// TODO (A):
-//  - email verification + welcome email (FR-20, FR-21) - for now accounts are usable right away
-//  - password reset by email (FR-06, FR-22)
-//  - profile edit, account deactivation/deletion (FR-07, FR-08)
+// Email verification and password reset live in emailFlows.ts; profile edit and account
+// deactivation/deletion live in ../users.
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";

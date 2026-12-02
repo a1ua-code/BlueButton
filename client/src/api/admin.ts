@@ -127,3 +127,19 @@ export const saveAdminSettings = (s: Partial<AdminSettings>) =>
 export const fetchOverview = () => api<Overview>("/admin/stats/overview");
 export const fetchMatching = (days: number) =>
   api<MatchingStats>(`/admin/stats/matching?days=${days}`);
+
+// Outgoing email log (FR-26)
+export type EmailLogEntry = {
+  id: string;
+  toAddress: string;
+  template: string;
+  subject: string;
+  status: "QUEUED" | "SENT" | "FAILED";
+  attempts: number;
+  error: string | null;
+  devBody: string | null;
+  createdAt: string;
+  sentAt: string | null;
+};
+export const fetchEmails = () =>
+  api<{ mode: "smtp" | "console"; emails: EmailLogEntry[] }>("/admin/emails");

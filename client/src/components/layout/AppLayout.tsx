@@ -2,6 +2,8 @@
 // To add a page to the navigation, add it to NAV_ITEMS.
 import { useQuery } from "@tanstack/react-query";
 import { NavLink, Outlet, useNavigate } from "react-router";
+import { resendVerification } from "../../api/auth";
+import { errorMessage } from "../../api/client";
 import { fetchPublicSettings } from "../../api/users";
 import { useAuth } from "../../auth/AuthContext";
 import { setTimeZone } from "../../lib/format";
@@ -106,6 +108,27 @@ export function AppLayout() {
         <div role="status" className="bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
           <span aria-hidden="true">📢 </span>
           {settings.data.announcement}
+        </div>
+      )}
+
+      {user && !user.emailVerified && user.role !== "ADMIN" && (
+        <div role="status" className="bg-sky-50 px-4 py-2 text-center text-sm text-sky-900">
+          <span aria-hidden="true">✉️ </span>
+          Please verify your email ({user.email}) to create, join or bookmark parties.{" "}
+          <button
+            type="button"
+            className="font-semibold underline"
+            onClick={async () => {
+              try {
+                const r = await resendVerification();
+                (r.sent ? toast.success : toast.info)(r.message);
+              } catch (err) {
+                toast.error(errorMessage(err));
+              }
+            }}
+          >
+            Resend email
+          </button>
         </div>
       )}
 

@@ -11,6 +11,7 @@ import {
   partyMembers,
   sessions,
   users,
+  type EmailPrefs,
 } from "../../db";
 import { AppError, conflict, notFound } from "../../lib/errors";
 import type { AuthUser } from "../../middleware/auth";
@@ -67,11 +68,14 @@ export async function getMyProfile(user: AuthUser) {
       bio: users.bio,
       role: users.role,
       createdAt: users.createdAt,
+      emailVerifiedAt: users.emailVerifiedAt,
+      emailPrefs: users.emailPrefs,
     })
     .from(users)
     .where(eq(users.id, user.id));
   if (!row) throw notFound("User");
-  return { ...row, stats: await reliabilityStats(user.id) };
+  const { emailVerifiedAt, ...rest } = row;
+  return { ...rest, emailVerified: emailVerifiedAt !== null, stats: await reliabilityStats(user.id) };
 }
 
 /** What other users see (FR-83). Deleted accounts are not shown. */
@@ -211,4 +215,12 @@ export async function deleteAccount(user: AuthUser, password: string) {
     await tx.delete(hiddenParties).where(eq(hiddenParties.userId, user.id));
   });
   track("user.deleted", { userId: user.id });
+}
+
+/** Turn optional emails on or off (FR-25). Security emails cannot be switched off. */
+export async function updateEmailPrefs(user: AuthUser, prefs: Partial<EmailPrefs>) {
+  const [row] = await db.select({ prefs: users.emailPrefs }).from(users).where(eq(users.id, user.id));
+  const next: EmailPrefs = { ...{ partyUpdates: true }, ...row?.prefs, ...prefs };
+  await db.update(users).set({ emailPrefs: next }).where(eq(users.id, user.id));
+  return next;
 }

@@ -30,6 +30,7 @@ const asAuth = (u: (typeof created)[number]) => ({
   email: u.email,
   nickname: u.nickname,
   role: u.role,
+  emailVerified: true,
 });
 const [host, ...joiners] = created;
 

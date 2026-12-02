@@ -30,7 +30,7 @@ async function main() {
   userIds = created.map((u) => u.id);
   const [host, target, outsider] = created;
   const asUser = (u: typeof host): AuthUser => ({
-    id: u.id, email: u.email, nickname: u.nickname, role: "USER",
+    id: u.id, email: u.email, nickname: u.nickname, role: "USER", emailVerified: true,
   });
   const [party] = await db.insert(parties).values({
     hostId: host.id, title: "Kick test", gameName: "Catan", capacity: 2,

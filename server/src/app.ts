@@ -5,7 +5,7 @@ import path from "node:path";
 import cookieParser from "cookie-parser";
 import express from "express";
 import { notFound } from "./lib/errors";
-import { loadUser, requireAdmin } from "./middleware/auth";
+import { loadUser, requireAdmin, requireVerifiedForChanges } from "./middleware/auth";
 import { errorHandler } from "./middleware/error";
 import { adminRouter } from "./modules/admin/routes";
 import { trackRequests } from "./modules/analytics/track";
@@ -47,6 +47,9 @@ export function createApp() {
 
   // Uploaded chat photos and receipts (random file names, EXIF removed). D
   app.use("/uploads", express.static(uploadDir, { maxAge: "7d", index: false }));
+
+  // Unconfirmed accounts can browse but not create, join, bookmark, chat or settle (FR-20, D8). A
+  app.use(["/api/parties", "/api/settlements", "/api/me/bookmarks", "/api/me/settlements"], requireVerifiedForChanges);
 
   app.use("/api/auth", authRouter); //                A
   app.use("/api/admin/settlements", requireAdmin, settlementsAdminRouter); // D

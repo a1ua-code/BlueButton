@@ -84,8 +84,18 @@ export const users = pgTable("users", {
   failedLoginCount: integer().notNull().default(0),
   lockedUntil: timestamp({ withTimezone: true }),
   deletedAt: timestamp({ withTimezone: true }),
+  /** Optional emails the user agreed to (FR-25). Security emails are always sent. */
+  emailPrefs: jsonb()
+    .$type<EmailPrefs>()
+    .notNull()
+    .default({ partyUpdates: true }),
   createdAt: createdAt(),
 });
+
+export type EmailPrefs = {
+  /** Party changed, cancelled or got a new host (FR-23). */
+  partyUpdates: boolean;
+};
 
 /** Owner: A. One row per logged-in browser; the id is the random value in the cookie. */
 export const sessions = pgTable(
@@ -137,6 +147,44 @@ export const activityLog = pgTable(
     index().on(t.userId, t.createdAt),
     index().on(t.partyId),
   ],
+);
+
+/** Owner: A. One-time links for email verification and password reset (FR-06, FR-20).
+ *  Only a SHA-256 hash of the token is stored; the token itself exists only in the email. */
+export const emailTokens = pgTable(
+  "email_tokens",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: text().$type<"VERIFY" | "RESET">().notNull(),
+    tokenHash: text().notNull().unique(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    usedAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.userId, t.type)],
+);
+
+/** Owner: A. Every email the system tried to send and whether it worked (FR-26). */
+export const emailLog = pgTable(
+  "email_log",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid().references(() => users.id, { onDelete: "set null" }),
+    toAddress: text().notNull(),
+    template: text().notNull(),
+    subject: text().notNull(),
+    status: text().$type<"QUEUED" | "SENT" | "FAILED">().notNull().default("QUEUED"),
+    attempts: integer().notNull().default(0),
+    error: text(),
+    /** Only filled in development (console mode) so you can open links without a mail server. */
+    devBody: text(),
+    createdAt: createdAt(),
+    sentAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [index().on(t.createdAt), index().on(t.userId)],
 );
 
 /** Owner: A. System settings changed by admins without a code change (FR-16). */

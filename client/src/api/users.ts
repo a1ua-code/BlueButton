@@ -10,8 +10,12 @@ export type MyProfile = {
   bio: string | null;
   role: "USER" | "ADMIN";
   createdAt: string;
+  emailVerified: boolean;
+  emailPrefs: EmailPrefs;
   stats: ReliabilityStats;
 };
+
+export type EmailPrefs = { partyUpdates: boolean };
 
 export type PublicProfile = {
   id: string;
@@ -66,3 +70,8 @@ export const createReport = (input: {
   reason: ReportReason;
   detail?: string;
 }) => api<{ report: { id: string } }>("/reports", { method: "POST", body: input });
+
+export const updateEmailPrefs = (prefs: Partial<EmailPrefs>) =>
+  api<{ emailPrefs: EmailPrefs }>("/me/email-preferences", { method: "PATCH", body: prefs }).then(
+    (r) => r.emailPrefs,
+  );

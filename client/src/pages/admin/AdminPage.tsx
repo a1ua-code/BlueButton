@@ -6,6 +6,7 @@ import { useSearchParams } from "react-router";
 import { fetchOverview } from "../../api/admin";
 import { PageHeader } from "../../components/ui";
 import { DashboardTab } from "./DashboardTab";
+import { EmailsTab } from "./EmailsTab";
 import { PartiesTab } from "./PartiesTab";
 import { ReportsTab } from "./ReportsTab";
 import { SettingsTab } from "./SettingsTab";
@@ -20,6 +21,7 @@ const TABS = [
   { id: "parties", label: "Parties" },
   { id: "videos", label: "Videos" }, //         B's moderation API (FR-133)
   { id: "settlements", label: "Settlements" }, // D's escalated settlements page
+  { id: "emails", label: "Emails" },
   { id: "settings", label: "Settings" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
@@ -72,6 +74,7 @@ export function AdminPage() {
         {tab === "parties" && <PartiesTab />}
         {tab === "videos" && <VideosTab />}
         {tab === "settlements" && <AdminSettlementsPage />}
+        {tab === "emails" && <EmailsTab />}
         {tab === "settings" && <SettingsTab />}
       </div>
     </div>

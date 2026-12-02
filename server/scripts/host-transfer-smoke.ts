@@ -24,7 +24,7 @@ async function main() {
       ageConfirmedAt: new Date(), termsAcceptedAt: new Date() },
   ]).returning();
   const [a, b] = newUsers;
-  const auth = (u: typeof a): AuthUser => ({ id: u.id, email: u.email, nickname: u.nickname, role: u.role });
+  const auth = (u: typeof a): AuthUser => ({ id: u.id, email: u.email, nickname: u.nickname, role: u.role, emailVerified: true });
   let partyId: string | undefined;
   try {
     const [created] = await db.insert(parties).values({

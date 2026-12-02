@@ -1,9 +1,6 @@
 // Accounts and sessions. OWNER: A  (SRS FR-01 to FR-10, FR-17 to FR-19)
-//
-// TODO (A):
-//  - email verification + welcome email (FR-20, FR-21) - for now accounts are usable right away
-//  - password reset by email (FR-06, FR-22)
-//  - profile edit, account deactivation/deletion (FR-07, FR-08)
+// Email verification and password reset live in emailFlows.ts; profile edit and account
+// deactivation/deletion live in ../users.
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
@@ -19,7 +16,13 @@ const publicUser = {
   email: users.email,
   nickname: users.nickname,
   role: users.role,
+  emailVerifiedAt: users.emailVerifiedAt,
 };
+
+/** What the rest of the app gets for a logged-in user. */
+function toAuthUser(u: { id: string; email: string; nickname: string; role: AuthUser["role"]; emailVerifiedAt: Date | null }): AuthUser {
+  return { id: u.id, email: u.email, nickname: u.nickname, role: u.role, emailVerified: u.emailVerifiedAt !== null };
+}
 
 export async function register(input: {
   email: string;
@@ -55,7 +58,7 @@ export async function register(input: {
       termsAcceptedAt: now, // FR-04
     })
     .returning(publicUser);
-  return user;
+  return toAuthUser(user);
 }
 
 export async function login(emailRaw: string, password: string): Promise<AuthUser> {
@@ -73,7 +76,13 @@ export async function login(emailRaw: string, password: string): Promise<AuthUse
     );
   }
   if (user.status !== "ACTIVE") {
-    throw new AppError(403, "ACCOUNT_INACTIVE", "This account is not active.");
+    const why = {
+      SUSPENDED: "This account is suspended. Contact the B&B team if you think this is a mistake.",
+      BANNED: "This account has been banned.",
+      DEACTIVATED: "This account is deactivated. Contact the B&B team to reactivate it.",
+      DELETED: "Wrong email or password.", // deleted accounts behave as if they never existed
+    }[user.status];
+    throw new AppError(user.status === "DELETED" ? 401 : 403, "ACCOUNT_INACTIVE", why);
   }
 
   if (!(await bcrypt.compare(password, user.passwordHash))) {
@@ -93,7 +102,7 @@ export async function login(emailRaw: string, password: string): Promise<AuthUse
     .update(users)
     .set({ failedLoginCount: 0, lockedUntil: null })
     .where(eq(users.id, user.id));
-  return { id: user.id, email: user.email, nickname: user.nickname, role: user.role };
+  return toAuthUser(user);
 }
 
 export async function createSession(userId: string) {
@@ -116,5 +125,5 @@ export async function findUserBySession(sessionId: string): Promise<AuthUser | n
     .where(eq(sessions.id, sessionId));
   if (!row || row.expiresAt < new Date()) return null;
   if (row.status !== "ACTIVE") return null; // suspended users are logged out immediately
-  return { id: row.id, email: row.email, nickname: row.nickname, role: row.role };
+  return toAuthUser(row);
 }

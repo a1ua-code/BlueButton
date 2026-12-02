@@ -1,5 +1,29 @@
-// Date/number formatting used across the app. Times are shown in Korea time (NFR-10).
-const TIME_ZONE = "Asia/Seoul";
+// Date/number formatting used across the app. Times are shown in the time zone an admin
+// chose in Settings (NFR-10, FR-16); Korea time until the settings have loaded.
+let TIME_ZONE = "Asia/Seoul";
+
+/** Called by the app layout once /api/settings has loaded. */
+export function setTimeZone(tz: string) {
+  TIME_ZONE = tz;
+}
+
+/** Short name of the display time zone, e.g. "KST", for labels next to times. */
+export function timeZoneLabel() {
+  const part = new Intl.DateTimeFormat("en-US", { timeZone: TIME_ZONE, timeZoneName: "short" })
+    .formatToParts(new Date())
+    .find((p) => p.type === "timeZoneName");
+  return part?.value === "GMT+9" ? "KST" : (part?.value ?? TIME_ZONE);
+}
+
+/** "Nov 21, 2026" */
+export function formatDate(iso: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: TIME_ZONE,
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  }).format(new Date(iso));
+}
 
 /** "Fri, Nov 21, 7:00 PM" */
 export function formatDateTime(iso: string) {

@@ -1,10 +1,7 @@
 // Pages that are planned but not built yet. When you build one, move it to its own file
 // in this folder and update the import in App.tsx.
 import { Link } from "react-router";
-import { ComingSoon, EmptyState } from "../components/ui";
-export const ProfilePage = () => (
-  <ComingSoon title="My profile" owner="A" requirements="FR-07, FR-08, FR-10" />
-);
+import { EmptyState } from "../components/ui";
 
 export function NotFoundPage() {
   return (

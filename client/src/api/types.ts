@@ -10,6 +10,7 @@ export type User = {
   email: string;
   nickname: string;
   role: Role;
+  emailVerified: boolean;
 };
 
 export type Game = {
@@ -51,6 +52,7 @@ export type PartyDetail = PartySummary & {
   isHost: boolean;
   isBookmarked: boolean;
   members?: PartyMember[]; // only present for members
+  hiddenByAdmin?: boolean; // only true when an admin hid it (admins only see it then)
 };
 
 // ---------------------------------------------------------------- D: chat and settlements

@@ -416,6 +416,14 @@ export function ChatPage() {
       {/* Header always shows the key party info (IR-28) */}
       <header className="flex items-center gap-2 border-b border-slate-200 px-3 py-2 sm:px-4">
         <Link
+          to="/chats"
+          aria-label="Back to chats"
+          title="Back to chats"
+          className="shrink-0 rounded-lg p-2 text-slate-600 hover:bg-slate-100"
+        >
+          ←
+        </Link>
+        <Link
           to={`/parties/${partyId}`}
           className="min-w-0 flex-1 rounded-lg px-1 py-1 hover:bg-slate-50"
         >
@@ -672,7 +680,9 @@ export function ChatPage() {
           {members.map((m) => (
             <li key={m.id} className="flex items-center justify-between py-2 text-sm">
               <span>
-                {m.nickname}
+                <Link to={`/users/${m.id}`} className="text-brand-700 hover:underline">
+                  {m.nickname}
+                </Link>
                 {m.id === me.id && <span className="text-slate-500"> (you)</span>}
               </span>
               {m.role === "HOST" && (

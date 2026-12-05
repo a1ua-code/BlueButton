@@ -200,7 +200,10 @@ export async function joinParty(partyId: string, user: AuthUser, password?: stri
     await tx.select({ id: users.id }).from(users).where(eq(users.id, user.id)).for("update");
     await ensureNotSuspended(tx, user.id);
     const existing = await findMembership(tx, partyId, user.id);
-    if (existing?.state === "ACTIVE") return { joined: false as const, status: party.status }; // FR-51
+    if (existing?.state === "ACTIVE") {
+      await tx.delete(bookmarks).where(and(eq(bookmarks.partyId, partyId), eq(bookmarks.userId, user.id)));
+      return { joined: false as const, status: party.status }; // FR-51
+    }
     if (existing?.state === "REMOVED") throw forbidden("The host removed you from this party.");
 
     if (party.status === "CANCELLED")
@@ -225,6 +228,8 @@ export async function joinParty(partyId: string, user: AuthUser, password?: stri
     const memberCount = party.memberCount + 1;
     const status = statusAfterCountChange(party.status, memberCount, party.capacity); // FR-50
     await tx.update(parties).set({ memberCount, status }).where(eq(parties.id, partyId));
+    // Joining and clearing the saved party commit together; failed joins keep the bookmark.
+    await tx.delete(bookmarks).where(and(eq(bookmarks.partyId, partyId), eq(bookmarks.userId, user.id)));
     return { joined: true as const, status, previousStatus: party.status };
   });
 

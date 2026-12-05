@@ -15,6 +15,7 @@ import {
   assertMember,
   getMuted,
   listMessages,
+  listChats,
   readPointers,
   sendMessage,
   setMuted,
@@ -25,6 +26,10 @@ import { readImage, saveImage } from "./uploads";
 
 export const chatRouter = Router();
 export const chatMeRouter = Router();
+
+chatMeRouter.get("/", requireUser, async (req, res) => {
+  res.json(await listChats(currentUser(req).id));
+});
 
 const historyQuery = z.object({
   before: z.coerce.number().int().positive().optional(),

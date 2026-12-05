@@ -28,6 +28,26 @@ export type UnreadCounts = {
 };
 export const fetchUnreadCounts = () => api<UnreadCounts>("/me/chat/unread");
 
+export const CHATS_KEY = ["chats"];
+export type ChatSummary = {
+  partyId: string;
+  title: string;
+  gameName: string;
+  memberCount: number;
+  startAt: string;
+  past: boolean;
+  cancelled: boolean;
+  muted: boolean;
+  lastMessage: {
+    body: string;
+    imageUrl: string | null;
+    deleted: boolean;
+    senderNickname: string | null;
+    createdAt: string;
+  } | null;
+};
+export const fetchChats = () => api<{ chats: ChatSummary[] }>("/me/chat");
+
 /** Uploads a file as multipart form data (api() only sends JSON). */
 export async function uploadForm<T>(path: string, form: FormData): Promise<T> {
   let res: Response;

@@ -6,6 +6,7 @@ import { resendVerification } from "../../api/auth";
 import { errorMessage } from "../../api/client";
 import { fetchPublicSettings } from "../../api/users";
 import { useAuth } from "../../auth/AuthContext";
+import { useUnreadCounts } from "../chat/ChatNotifier";
 import { setTimeZone } from "../../lib/format";
 import { Button, ButtonLink, useToast } from "../ui";
 
@@ -14,6 +15,7 @@ const NAV_ITEMS = [
   { to: "/create", label: "Create", icon: "➕" },
   { to: "/my-parties", label: "My Parties", icon: "📅" },
   { to: "/bookmarks", label: "Bookmarks", icon: "🔖" },
+  { to: "/chats", label: "Chats", icon: "💬" },
   { to: "/cafes", label: "Cafes", icon: "📍" },
 ];
 
@@ -26,6 +28,16 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 
 export function AppLayout() {
   const { user, logout } = useAuth();
+  const { total } = useUnreadCounts();
+  const chatBadge =
+    total > 0 && user ? (
+      <span
+        className="ml-1 rounded-full bg-brand-700 px-1.5 py-0.5 text-[10px] font-bold text-white"
+        aria-label={`${total} unread messages`}
+      >
+        {total > 99 ? "99+" : total}
+      </span>
+    ) : null;
   const navigate = useNavigate();
   const toast = useToast();
   // Admin-controlled settings (FR-16): display time zone and an optional announcement banner.
@@ -68,6 +80,7 @@ export function AppLayout() {
             {NAV_ITEMS.map((item) => (
               <NavLink key={item.to} to={item.to} end={item.end} className={linkClass}>
                 {item.label}
+                {item.to === "/chats" && chatBadge}
               </NavLink>
             ))}
             {user?.role === "ADMIN" && (
@@ -145,7 +158,7 @@ export function AppLayout() {
 
       {/* Bottom tab bar on phones */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
         aria-label="Main"
       >
         {NAV_ITEMS.map((item) => (
@@ -160,7 +173,10 @@ export function AppLayout() {
             <span aria-hidden="true" className="text-lg leading-none">
               {item.icon}
             </span>
-            {item.label}
+            <span>
+              {item.label}
+              {item.to === "/chats" && chatBadge}
+            </span>
           </NavLink>
         ))}
       </nav>

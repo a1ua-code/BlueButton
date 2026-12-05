@@ -7,6 +7,7 @@ import { ChatNotifier } from "./components/chat/ChatNotifier";
 import { AdminPage } from "./pages/admin/AdminPage";
 import { AdminSettlementsPage } from "./pages/AdminSettlementsPage";
 import { ChatPage } from "./pages/ChatPage";
+import { ChatsPage } from "./pages/ChatsPage";
 import { CafesPage } from "./pages/CafesPage";
 import { BookmarksPage } from "./pages/BookmarksPage";
 import { CreatePartyPage } from "./pages/CreatePartyPage";
@@ -49,6 +50,14 @@ export function App() {
         <Route path="users/:id" element={<PublicProfilePage />} />
 
         {/* Logged-in users only */}
+        <Route
+          path="chats"
+          element={
+            <RequireAuth>
+              <ChatsPage />
+            </RequireAuth>
+          }
+        />
         <Route
           path="create"
           element={

@@ -246,6 +246,50 @@ export async function createSystemMessage(
 
 // ---------------------------------------------------------------- read state (FR-100)
 
+/** Inbox includes every room the user can still access, even after the party ends. */
+export async function listChats(userId: string) {
+  const result = await db.execute<{
+    partyId: string;
+    title: string;
+    gameName: string;
+    memberCount: number;
+    startAt: string;
+    past: boolean;
+    cancelled: boolean;
+    muted: boolean;
+    lastMessage: {
+      body: string;
+      imageUrl: string | null;
+      deleted: boolean;
+      senderNickname: string | null;
+      createdAt: string;
+    } | null;
+  }>(sql`
+    SELECT p.id AS "partyId", p.title, p.game_name AS "gameName",
+           p.member_count AS "memberCount", p.start_at AS "startAt",
+           (p.start_at <= now() OR p.status = 'CANCELLED') AS past,
+           (p.status = 'CANCELLED') AS cancelled,
+           coalesce(cp.muted, false) AS muted,
+           CASE WHEN latest.id IS NULL THEN NULL ELSE json_build_object(
+             'body', CASE WHEN latest.deleted_at IS NULL THEN left(latest.body, 200) ELSE '' END,
+             'imageUrl', CASE WHEN latest.deleted_at IS NULL THEN latest.image_url ELSE NULL END,
+             'deleted', latest.deleted_at IS NOT NULL,
+             'senderNickname', u.nickname,
+             'createdAt', latest.created_at
+           ) END AS "lastMessage"
+    FROM ${partyMembers} pm
+    JOIN ${parties} p ON p.id = pm.party_id
+    LEFT JOIN ${chatPrefs} cp ON cp.party_id = p.id AND cp.user_id = pm.user_id
+    LEFT JOIN LATERAL (
+      SELECT m.* FROM ${messages} m WHERE m.party_id = p.id ORDER BY m.id DESC LIMIT 1
+    ) latest ON true
+    LEFT JOIN ${users} u ON u.id = latest.sender_id
+    WHERE pm.user_id = ${userId} AND pm.state = 'ACTIVE'
+    ORDER BY coalesce(latest.created_at, p.created_at) DESC, p.id
+  `);
+  return { chats: result.rows };
+}
+
 /** Moves the read pointer forward (never backward). Returns the new pointer. */
 export async function markRead(partyId: string, userId: string, lastId: number) {
   if (!Number.isInteger(lastId) || lastId < 0) throw badRequest("Invalid message id.");

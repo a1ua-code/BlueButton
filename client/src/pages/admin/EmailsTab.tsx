@@ -22,7 +22,9 @@ export function EmailsTab() {
       <p className="text-sm text-slate-600">
         {mode === "console"
           ? "Development mode: no SMTP server is configured, so emails are printed to the server console and shown below instead of being sent."
-          : "Emails are sent through the configured SMTP server."}
+          : mode === "brevo"
+            ? "Emails are sent through the Brevo API."
+            : "Emails are sent through the configured SMTP server."}
       </p>
       {emails.length === 0 && <EmptyState title="No emails yet" />}
       {emails.map((m) => (

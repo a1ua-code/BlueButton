@@ -13,12 +13,14 @@ export type Events = {
   "party.created": { partyId: string; hostId: string };
   "party.updated": { partyId: string; changes: string[] };
   "party.cancelled": { partyId: string; byUserId: string };
+  "party.deleted": { title: string; bookmarkerIds: string[] };
   "party.status_changed": { partyId: string; from: PartyStatus; to: PartyStatus };
   "host.transferred": { partyId: string; previousHostId: string; previousHostNickname: string; newHostId: string; newHostNickname: string };
   "member.joined": { partyId: string; userId: string; nickname: string };
   "member.left": { partyId: string; userId: string; nickname: string; removed: boolean };
   /** D: a settlement was created or changed (chat cards update live). */
   "settlement.updated": { partyId: string; settlementId: string };
+  "settlement.reminded": { settlementId: string };
 };
 
 type Listener<K extends keyof Events> = (payload: Events[K]) => unknown;

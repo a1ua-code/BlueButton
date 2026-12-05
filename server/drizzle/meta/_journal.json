@@ -50,6 +50,13 @@
       "when": 1796173045232,
       "tag": "0006_email",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796470868601,
+      "tag": "0007_steady_dazzler",
+      "breakpoints": true
     }
   ]
 }

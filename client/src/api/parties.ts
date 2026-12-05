@@ -86,7 +86,7 @@ export type PartyFilters = {
   region?: string;
   availability?: Availability[];
   noPassword?: boolean;
-  includeFull?: boolean;
+  availableOnly?: boolean;
   page?: number;
   dateFrom?: string;
   dateTo?: string;
@@ -103,7 +103,7 @@ export function fetchParties(f: PartyFilters) {
   if (f.region) params.set("region", f.region);
   if (f.availability?.length) params.set("availability", f.availability.join(","));
   if (f.noPassword) params.set("noPassword", "true");
-  if (f.includeFull) params.set("includeFull", "true");
+  if (f.availableOnly) params.set("availableOnly", "true");
   if (f.page && f.page > 1) params.set("page", String(f.page));
   if (f.dateFrom) params.set("dateFrom", f.dateFrom);
   if (f.dateTo) params.set("dateTo", f.dateTo);

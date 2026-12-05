@@ -18,7 +18,7 @@ vi.mock("../parties/attendancePolicy", () => ({
 
 import { bookmarks } from "../../db";
 import type { AuthUser } from "../../middleware/auth";
-import { joinParty } from "./service";
+import { joinParty, listParties } from "./service";
 
 // Query results are supplied independently of the join's writes, without a live database.
 function selection(rows: unknown[]) {
@@ -85,5 +85,24 @@ describe("joining a bookmarked party", () => {
     await expect(joinParty("saved-party", user)).rejects.toMatchObject({ code: "PARTY_FULL" });
     expect(tx.delete).not.toHaveBeenCalled();
     expect(mocks.emit).not.toHaveBeenCalled();
+  });
+});
+
+describe("main party list", () => {
+  it.each([false, true])("includes only future parties (available only: %s)", async (availableOnly) => {
+    const where = vi.fn().mockReturnValue({
+      orderBy: () => ({ limit: () => ({ offset: async () => [] }) }),
+    });
+    mocks.select.mockReturnValueOnce({ from: () => ({ where }) })
+      .mockReturnValueOnce({ from: () => ({ where: async () => [{ total: 0 }] }) });
+    await listParties({ availableOnly });
+    const sql = new PgDialect({ casing: "snake_case" }).sqlToQuery(where.mock.calls[0][0]);
+    expect(sql.sql).toContain('"parties"."start_at" >');
+    expect(sql.params.some((p) => p instanceof Date || (typeof p === "string" && /^\d{4}-/.test(p)))).toBe(true);
+    expect(sql.params).toContain("RECRUITING");
+    expect(sql.params.includes("FULL")).toBe(!availableOnly);
+    expect(sql.params.includes("CLOSED")).toBe(!availableOnly);
+    expect(sql.params).not.toContain("CANCELLED");
+    if (availableOnly) expect(sql.sql).toContain('"parties"."member_count" < "parties"."capacity"');
   });
 });

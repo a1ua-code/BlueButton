@@ -223,10 +223,6 @@ function registerSystemMessages() {
     );
   });
 
-  events.on("party.updated", (e) =>
-    postSystemMessage(e.partyId, `The host changed the party details: ${e.changes.join(", ")}.`),
-  );
-
   // Client decision: the chat stays open after cancelling, so members can still talk and settle up.
   events.on("party.cancelled", (e) =>
     postSystemMessage(

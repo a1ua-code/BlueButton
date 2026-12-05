@@ -12,18 +12,19 @@ import { AVAILABILITY_LABEL } from "../lib/constants";
 
 export function PartyListPage() {
   const { user } = useAuth();
-  // Filters live in the URL (?q=catan&full=1) so the back button and shared links keep them.
+  // Filters live in the URL so the back button and shared links keep them.
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
-  const includeFull = params.get("full") === "1";
+  const availableOnly = params.get("available") === "1";
   const noPassword = params.get("open") === "1";
   const availability = (params.get("avail")?.split(",").filter(Boolean) ?? []) as Availability[];
   const [search, setSearch] = useState(q);
 
-  const filters = { q, includeFull, noPassword, availability };
+  const filters = { q, availableOnly, noPassword, availability };
   const { data, isPending, error } = useQuery({
     queryKey: ["parties", filters],
     queryFn: () => fetchParties(filters),
+    refetchInterval: 30_000,
   });
 
   function update(key: string, value: string | null) {
@@ -40,7 +41,7 @@ export function PartyListPage() {
     update("avail", [...set].join(",") || null);
   }
 
-  const activeFilters = !!(q || includeFull || noPassword || availability.length);
+  const activeFilters = !!(q || availableOnly || noPassword || availability.length);
 
   return (
     <div>
@@ -125,8 +126,8 @@ export function PartyListPage() {
           <FilterChip active={noPassword} onClick={() => update("open", noPassword ? null : "1")}>
             No password
           </FilterChip>
-          <FilterChip active={includeFull} onClick={() => update("full", includeFull ? null : "1")}>
-            Show full &amp; closed
+          <FilterChip active={availableOnly} onClick={() => update("available", availableOnly ? null : "1")}>
+            Show available
           </FilterChip>
           {activeFilters && (
             <button

@@ -412,6 +412,7 @@ export async function remindUnpaid(id: string, actor: AuthUser) {
   const unpaid = shares.filter((s) => s.status === "UNPAID");
   if (unpaid.length === 0) throw conflict("NOTHING_TO_REMIND", "Nobody has an unpaid share.");
   await db.update(settlements).set({ lastRemindedAt: new Date() }).where(eq(settlements.id, id));
+  events.emit("settlement.reminded", { settlementId: id });
   await postSystemMessage(
     settlement.partyId,
     `🔔 Reminder from ${actor.nickname}: ${unpaid.map((s) => `@${s.nickname}`).join(" ")} please pay your share of "${settlement.item}".\nSend to: ${settlement.receivingInfo}`,

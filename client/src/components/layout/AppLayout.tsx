@@ -7,6 +7,7 @@ import { errorMessage } from "../../api/client";
 import { fetchPublicSettings } from "../../api/users";
 import { useAuth } from "../../auth/AuthContext";
 import { useUnreadCounts } from "../chat/ChatNotifier";
+import { NotificationBell } from "../notifications/NotificationBell";
 import { setTimeZone } from "../../lib/format";
 import { Button, ButtonLink, useToast } from "../ui";
 
@@ -93,6 +94,7 @@ export function AppLayout() {
           <div className="ml-auto flex items-center gap-2">
             {user ? (
               <>
+                <NotificationBell />
                 <NavLink
                   to="/profile"
                   className="text-sm font-medium text-slate-700 hover:text-brand-700"

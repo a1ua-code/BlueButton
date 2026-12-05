@@ -5,6 +5,7 @@ import path from "node:path";
 import cookieParser from "cookie-parser";
 import express from "express";
 import { notFound } from "./lib/errors";
+import { notificationsRouter } from "./modules/notifications/routes";
 import { loadUser, requireAdmin, requireVerifiedForChanges } from "./middleware/auth";
 import { errorHandler } from "./middleware/error";
 import { adminRouter } from "./modules/admin/routes";
@@ -56,6 +57,7 @@ export function createApp() {
   app.use("/api/admin/feedback", requireAdmin, feedbackAdminRouter); //       D
   app.use("/api/admin", requireAdmin, adminRouter); // A
   app.use("/api/me", profileRouter); //               A  profile, deactivate, delete
+  app.use("/api/me/notifications", notificationsRouter);
   app.use("/api/users", usersRouter); //              A  public profiles
   app.use("/api/reports", reportsRouter); //          A
   app.use("/api/admin/videos", requireAdmin, adminVideosRouter); // B: moderation API for A UI

@@ -7,6 +7,7 @@ import { registerActivityListeners } from "./modules/analytics/track";
 import { registerEmailNotifications } from "./modules/email/notifications";
 import { emailMode } from "./modules/email/service";
 import { initChatSocket } from "./modules/chat/socket";
+import { registerInAppNotifications } from "./modules/notifications/listeners";
 
 async function main() {
   await pool.query("SELECT 1"); // fail fast with a clear message if the database is not running
@@ -15,6 +16,7 @@ async function main() {
   initChatSocket(httpServer);
   registerActivityListeners();
   registerEmailNotifications();
+  registerInAppNotifications();
 
   httpServer.listen(config.port, () => {
     console.log(`API ready on http://localhost:${config.port}  (health check: /api/health)`);

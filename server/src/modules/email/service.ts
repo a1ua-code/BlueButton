@@ -5,7 +5,10 @@
 //
 // Development: with no SMTP settings in server/.env, emails are NOT sent. They are printed in
 // the server terminal and kept in Admin → Emails, so you can open the links while testing.
-// Production: set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and MAIL_FROM in server/.env.
+// Real sending, two ways (set them in server/.env, or in the host's environment variables):
+//   - BREVO_API_KEY (+ MAIL_FROM): sends through Brevo's HTTPS API. Use this on hosts that
+//     block SMTP ports, like Render's free plan. Takes priority when set.
+//   - SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS (+ MAIL_FROM): any SMTP server, e.g. Gmail.
 //
 // Every email is written to email_log first (status QUEUED) and updated to SENT or FAILED,
 // with up to 3 attempts. Sending happens in the background, so a slow mail server never
@@ -25,7 +28,9 @@ const OPTIONAL: Partial<Record<Template, keyof EmailPrefs>> = {
   hostChanged: "partyUpdates",
 };
 
-const smtpConfigured = !!process.env.SMTP_HOST;
+const brevoKey = process.env.BREVO_API_KEY?.trim();
+const smtpConfigured = !brevoKey && !!process.env.SMTP_HOST;
+const realSending = !!brevoKey || smtpConfigured;
 const from = process.env.MAIL_FROM || "B&B <no-reply@bluebutton.local>";
 
 let transporter: Transporter | undefined;
@@ -59,7 +64,7 @@ export async function sendEmail<T extends Template>(opts: {
       toAddress: opts.to,
       template: opts.template,
       subject: content.subject,
-      devBody: smtpConfigured ? null : content.text, // never store bodies (they contain links) in production
+      devBody: realSending ? null : content.text, // never store bodies (they contain links) in production
     })
     .returning({ id: emailLog.id });
 
@@ -69,7 +74,9 @@ export async function sendEmail<T extends Template>(opts: {
 
 async function deliver(logId: string, to: string, content: { subject: string; text: string; html: string }, attempt: number) {
   try {
-    if (smtpConfigured) {
+    if (brevoKey) {
+      await sendWithBrevo(brevoKey, to, content);
+    } else if (smtpConfigured) {
       await getTransporter().sendMail({ from, to, subject: content.subject, text: content.text, html: content.html });
     } else {
       console.log(
@@ -128,4 +135,31 @@ export async function recentEmails(limit = 100) {
     .limit(limit);
 }
 
-export const emailMode = () => (smtpConfigured ? "smtp" : "console");
+export const emailMode = (): "brevo" | "smtp" | "console" =>
+  brevoKey ? "brevo" : smtpConfigured ? "smtp" : "console";
+
+/** "BlueButton <a@b.com>" → { name: "BlueButton", email: "a@b.com" } */
+function parseFrom(value: string) {
+  const m = value.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
+  return m ? { name: m[1] || undefined, email: m[2].trim() } : { email: value.trim() };
+}
+
+/** Brevo transactional email API: https://developers.brevo.com/reference/sendtransacemail */
+async function sendWithBrevo(apiKey: string, to: string, content: { subject: string; text: string; html: string }) {
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": apiKey, "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({
+      sender: parseFrom(from),
+      to: [{ email: to }],
+      subject: content.subject,
+      htmlContent: content.html,
+      textContent: content.text,
+    }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`Brevo ${res.status}: ${body.slice(0, 300)}`);
+  }
+}

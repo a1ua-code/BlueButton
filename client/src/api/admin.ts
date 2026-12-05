@@ -142,4 +142,4 @@ export type EmailLogEntry = {
   sentAt: string | null;
 };
 export const fetchEmails = () =>
-  api<{ mode: "smtp" | "console"; emails: EmailLogEntry[] }>("/admin/emails");
+  api<{ mode: "brevo" | "smtp" | "console"; emails: EmailLogEntry[] }>("/admin/emails");

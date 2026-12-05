@@ -28,6 +28,7 @@ import { AppError } from "../../lib/errors";
 import type { AuthUser } from "../../middleware/auth";
 import { findUserBySession, SESSION_COOKIE } from "../auth/service";
 import { startReminderJob } from "./reminders";
+import { activeMembers } from "./members";
 import {
   assertMember,
   createSystemMessage,
@@ -109,6 +110,7 @@ export function initChatSocket(httpServer: HttpServer) {
       handle<{ messageId: number }>(async ({ messageId }) => {
         const deleted = await deleteMessage(Number(messageId), user.id);
         io!.to(room(deleted.partyId)).emit("chat:deleted", deleted);
+        await refreshInboxes(deleted.partyId);
       }),
     );
 
@@ -118,6 +120,7 @@ export function initChatSocket(httpServer: HttpServer) {
         await assertMember(String(partyId), user.id);
         const lastReadId = await markRead(String(partyId), user.id, Number(lastId));
         io!.to(room(partyId)).emit("chat:read", { partyId, userId: user.id, lastReadId });
+        io!.to(userRoom(user.id)).emit("chat:inbox-updated");
         return { lastReadId };
       }),
     );
@@ -132,6 +135,7 @@ export function initChatSocket(httpServer: HttpServer) {
 export async function broadcastMessage(message: ChatMessage) {
   if (!io) return;
   io.to(room(message.partyId)).emit("chat:message", message);
+  await refreshInboxes(message.partyId);
   const targets = await notificationTargets(message.partyId, message);
   if (targets.length === 0) return;
   const title = await partyTitle(message.partyId);
@@ -142,6 +146,13 @@ export async function broadcastMessage(message: ChatMessage) {
       message,
       mentioned: t.mentioned,
     });
+  }
+}
+
+// Inbox updates also reach senders and muted members, without showing a notification.
+async function refreshInboxes(partyId: string) {
+  for (const member of await activeMembers(partyId)) {
+    io?.to(userRoom(member.id)).emit("chat:inbox-updated");
   }
 }
 
@@ -181,7 +192,10 @@ function registerSystemMessages() {
   );
 
   events.on("host.transferred", (e) =>
-    postSystemMessage(e.partyId, `${e.previousHostNickname} transferred the host role to ${e.newHostNickname}.`),
+    postSystemMessage(
+      e.partyId,
+      `${e.previousHostNickname} transferred the host role to ${e.newHostNickname}.`,
+    ),
   );
 
   events.on("member.joined", (e) =>
@@ -208,10 +222,6 @@ function registerSystemMessages() {
       `Party status changed: ${STATUS_TEXT[e.from]} → ${STATUS_TEXT[e.to]}.`,
     );
   });
-
-  events.on("party.updated", (e) =>
-    postSystemMessage(e.partyId, `The host changed the party details: ${e.changes.join(", ")}.`),
-  );
 
   // Client decision: the chat stays open after cancelling, so members can still talk and settle up.
   events.on("party.cancelled", (e) =>

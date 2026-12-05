@@ -22,7 +22,7 @@ const listQuery = z.object({
     .string()
     .optional()
     .transform((v) => v === "true"),
-  includeFull: z
+  availableOnly: z
     .string()
     .optional()
     .transform((v) => v === "true"),

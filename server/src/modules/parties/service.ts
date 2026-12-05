@@ -119,6 +119,11 @@ export async function editParty(partyId: string, user: AuthUser, input: EditPart
 
     // No sensitive information (password or account data) is placed in notifications.
     const changes: string[] = [];
+    if (old.title !== input.title) changes.push("Title changed");
+    if (old.capacity !== input.capacity) changes.push(`Capacity: ${old.capacity} → ${input.capacity}`);
+    if ((old.description ?? "") !== (input.description ?? "")) changes.push("Description changed");
+    if (old.beginnerFriendly !== input.beginnerFriendly) changes.push("Beginner-friendly setting changed");
+    if (newPasswordHash || (input.removePassword && old.passwordHash)) changes.push("Party password changed");
     const note = (label: string, before: string, after: string) => {
       if (before !== after) changes.push(`${label}: ${before} → ${after}`);
     };
@@ -136,6 +141,7 @@ export async function editParty(partyId: string, user: AuthUser, input: EditPart
       (old.address ?? "") === (input.address ?? "");
     const nextLat = input.lat ?? (sameVenue ? old.lat : null);
     const nextLng = input.lng ?? (sameVenue ? old.lng : null);
+    if (old.lat !== nextLat || old.lng !== nextLng) changes.push("Map location changed");
     note("Region", old.region ?? "", input.region ?? "");
     note("Game availability", old.availability, input.availability);
     note("Availability details", old.availabilityNote ?? "", input.availabilityNote ?? "");

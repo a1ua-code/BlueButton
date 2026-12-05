@@ -10,7 +10,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useLocation } from "react-router";
-import { fetchUnreadCounts, getSocket, type ChatNotification } from "../../api/chat";
+import { CHATS_KEY, fetchUnreadCounts, getSocket, type ChatNotification } from "../../api/chat";
 import { useAuth } from "../../auth/AuthContext";
 import { Badge, useToast } from "../ui";
 
@@ -23,6 +23,7 @@ export function useUnreadCounts() {
     queryFn: fetchUnreadCounts,
     enabled: !!user,
     staleTime: 30_000,
+    refetchInterval: 30_000,
   });
   const byParty: Record<string, { unread: number; mentions: number }> = {};
   for (const p of q.data?.parties ?? [])
@@ -51,6 +52,10 @@ export function ChatNotifier() {
   useEffect(() => {
     if (!user) return;
     const socket = getSocket();
+    const refreshInbox = () => {
+      queryClient.invalidateQueries({ queryKey: CHATS_KEY });
+      queryClient.invalidateQueries({ queryKey: UNREAD_KEY });
+    };
     const onNotify = (n: ChatNotification) => {
       queryClient.invalidateQueries({ queryKey: UNREAD_KEY });
       if (window.location.pathname === `/parties/${n.partyId}/chat`) return; // already looking at it
@@ -64,8 +69,14 @@ export function ChatNotifier() {
       toast.info(text.length > 90 ? `${text.slice(0, 87)}...` : text);
     };
     socket.on("chat:notify", onNotify);
+    socket.on("chat:inbox-updated", refreshInbox);
+    socket.on("chat:kicked", refreshInbox);
+    socket.on("connect", refreshInbox);
     return () => {
       socket.off("chat:notify", onNotify);
+      socket.off("chat:inbox-updated", refreshInbox);
+      socket.off("chat:kicked", refreshInbox);
+      socket.off("connect", refreshInbox);
     };
   }, [user, toast, queryClient]);
 

@@ -106,26 +106,6 @@ export function PartyDetailPage() {
             </div>
           )}
         </Card>
-
-        <RuleVideos partyId={party.id} gameName={party.gameName} />
-        {/* Future: party location map (IR-14). */}
-
-        {party.members && (
-          <Card>
-            <h2 className="mb-3 font-semibold">Members</h2>
-            <ul className="flex flex-wrap gap-2">
-              {party.members.map((m) => (
-                <li key={m.id}>
-                  <Badge tone={m.role === "HOST" ? "blue" : "gray"}>
-                    {m.nickname}
-                    {m.role === "HOST" && " (host)"}
-                    {party.isHost && m.noShow && " (no-show recorded)"}
-                  </Badge>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
       </div>
 
       <div className="party-sidebar space-y-4">
@@ -133,7 +113,32 @@ export function PartyDetailPage() {
           <BookmarkButton party={party} />
         </Card>
         <JoinBox party={party} />
+        {party.members && (
+          <Card>
+            <h2 className="mb-3 font-semibold">
+              Members ({party.memberCount}/{party.capacity})
+            </h2>
+            <ul className="divide-y divide-slate-100">
+              {party.members.map((m) => (
+                <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <Link
+                    to={`/users/${m.id}`}
+                    className="min-w-0 break-words font-medium text-brand-700 hover:underline focus-visible:underline"
+                  >
+                    {m.nickname}
+                  </Link>
+                  {m.role === "HOST" && <Badge tone="blue">Host</Badge>}
+                  {party.isHost && m.noShow && <Badge tone="gray">No-show recorded</Badge>}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
         {party.isHost && <HostControls party={party} />}
+      </div>
+
+      <div className="lg:col-span-2">
+        <RuleVideos partyId={party.id} gameName={party.gameName} />
       </div>
     </div>
   );
@@ -169,6 +174,7 @@ function JoinBox({ party }: { party: PartyDetail }) {
     mutationFn: () => joinParty(party.id, party.locked ? password : undefined),
     onSuccess: (res) => {
       refresh();
+      queryClient.invalidateQueries({ queryKey: ["bookmarks", user?.id] });
       toast.success("You joined the party!");
       navigate(res.redirectTo);
     },

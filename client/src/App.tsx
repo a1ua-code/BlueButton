@@ -7,6 +7,7 @@ import { ChatNotifier } from "./components/chat/ChatNotifier";
 import { AdminPage } from "./pages/admin/AdminPage";
 import { AdminSettlementsPage } from "./pages/AdminSettlementsPage";
 import { ChatPage } from "./pages/ChatPage";
+import { ChatsPage } from "./pages/ChatsPage";
 import { CafesPage } from "./pages/CafesPage";
 import { BookmarksPage } from "./pages/BookmarksPage";
 import { CreatePartyPage } from "./pages/CreatePartyPage";
@@ -16,6 +17,7 @@ import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MyPartiesPage } from "./pages/MyPartiesPage";
 import { MySettlementsPage } from "./pages/MySettlementsPage";
+import { NotificationsPage } from "./pages/NotificationsPage";
 import { PartyDetailPage } from "./pages/PartyDetailPage";
 import { PartyListPage } from "./pages/PartyListPage";
 import { NotFoundPage } from "./pages/placeholders";
@@ -49,6 +51,15 @@ export function App() {
         <Route path="users/:id" element={<PublicProfilePage />} />
 
         {/* Logged-in users only */}
+        <Route path="notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
+        <Route
+          path="chats"
+          element={
+            <RequireAuth>
+              <ChatsPage />
+            </RequireAuth>
+          }
+        />
         <Route
           path="create"
           element={

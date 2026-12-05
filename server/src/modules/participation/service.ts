@@ -51,7 +51,7 @@ export type PartyFilters = {
   region?: string;
   availability?: string[];
   noPassword?: boolean;
-  includeFull?: boolean;
+  availableOnly?: boolean;
   page?: number;
   dateFrom?: Date;
   dateTo?: Date;
@@ -63,16 +63,17 @@ export type PartyFilters = {
   viewerId?: string;
 };
 
-/** Party list (FR-40 to FR-45). Default: recruiting parties that have not started, soonest first. */
+/** Browse upcoming parties, including full and closed tables unless availability is requested. */
 export async function listParties(f: PartyFilters) {
   // Clamp the spherical cosine argument to avoid floating point errors near the poles.
   const distance = f.lat !== undefined && f.lng !== undefined
     ? sql<number>`6371 * acos(least(1, greatest(-1, sin(radians(${f.lat})) * sin(radians(${parties.lat})) + cos(radians(${f.lat})) * cos(radians(${parties.lat})) * cos(radians(${parties.lng}) - radians(${f.lng})))))`
     : undefined;
-  const statuses: PartyStatus[] = f.includeFull ? ["RECRUITING", "FULL", "CLOSED"] : ["RECRUITING"];
+  const statuses: PartyStatus[] = f.availableOnly ? ["RECRUITING"] : ["RECRUITING", "FULL", "CLOSED"];
   const conditions: (SQL | undefined)[] = [
     inArray(parties.status, statuses),
     gt(parties.startAt, new Date()),
+    f.availableOnly ? sql`${parties.memberCount} < ${parties.capacity}` : undefined,
     f.q ? ilike(parties.title, `%${f.q}%`) : undefined,
     f.gameId ? eq(parties.gameId, f.gameId) : undefined,
     f.region ? ilike(parties.region, `%${f.region}%`) : undefined,
@@ -200,7 +201,10 @@ export async function joinParty(partyId: string, user: AuthUser, password?: stri
     await tx.select({ id: users.id }).from(users).where(eq(users.id, user.id)).for("update");
     await ensureNotSuspended(tx, user.id);
     const existing = await findMembership(tx, partyId, user.id);
-    if (existing?.state === "ACTIVE") return { joined: false as const, status: party.status }; // FR-51
+    if (existing?.state === "ACTIVE") {
+      await tx.delete(bookmarks).where(and(eq(bookmarks.partyId, partyId), eq(bookmarks.userId, user.id)));
+      return { joined: false as const, status: party.status }; // FR-51
+    }
     if (existing?.state === "REMOVED") throw forbidden("The host removed you from this party.");
 
     if (party.status === "CANCELLED")
@@ -225,6 +229,8 @@ export async function joinParty(partyId: string, user: AuthUser, password?: stri
     const memberCount = party.memberCount + 1;
     const status = statusAfterCountChange(party.status, memberCount, party.capacity); // FR-50
     await tx.update(parties).set({ memberCount, status }).where(eq(parties.id, partyId));
+    // Joining and clearing the saved party commit together; failed joins keep the bookmark.
+    await tx.delete(bookmarks).where(and(eq(bookmarks.partyId, partyId), eq(bookmarks.userId, user.id)));
     return { joined: true as const, status, previousStatus: party.status };
   });
 
@@ -275,8 +281,10 @@ export async function leaveParty(partyId: string, user: AuthUser) {
         "Completed parties cannot be deleted by leaving; retain the host role or transfer it.");
       // FR-66: sole-member host leaving deletes the whole party. Cascading FKs
       // remove memberships/messages/bookmarks/settlements in the same transaction.
+      const [details] = await tx.select({ title: parties.title }).from(parties).where(eq(parties.id, partyId));
+      const saved = await tx.select({ userId: bookmarks.userId }).from(bookmarks).where(eq(bookmarks.partyId, partyId));
       await tx.delete(parties).where(eq(parties.id, partyId));
-      return { deleted: true as const, status: party.status, previousStatus: party.status };
+      return { deleted: true as const, title: details.title, bookmarkerIds: saved.map((b) => b.userId) };
     }
 
     let lateCancellation: { pointsAdded: number; suspendedUntil: Date | null } | null = null;
@@ -296,7 +304,10 @@ export async function leaveParty(partyId: string, user: AuthUser) {
     return { deleted: false as const, status, previousStatus: party.status, lateCancellation };
   });
 
-  if (result.deleted) return { deleted: true as const };
+  if (result.deleted) {
+    events.emit("party.deleted", { title: result.title, bookmarkerIds: result.bookmarkerIds });
+    return { deleted: true as const };
+  }
 
   events.emit("member.left", { partyId, userId: user.id, nickname: user.nickname, removed: false });
   if (result.previousStatus !== result.status) {

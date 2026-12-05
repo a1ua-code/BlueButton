@@ -491,6 +491,18 @@ export const feedback = pgTable("feedback", {
 });
 
 // ---------------------------------------------------------------- relations
+/** Persistent in-app inbox, independent of email preferences and chat read state. */
+export const notifications = pgTable("notifications", {
+  id: uuid().primaryKey().defaultRandom(),
+  userId: uuid().notNull().references(() => users.id, { onDelete: "cascade" }),
+  kind: text().notNull(),
+  title: text().notNull(),
+  body: text().notNull(),
+  href: text().notNull(),
+  readAt: timestamp({ withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [index().on(t.userId, t.createdAt), index().on(t.userId, t.readAt)]);
+
 // These let you load related rows in one call, e.g.
 //   db.query.parties.findFirst({ where: eq(parties.id, id), with: { host: true } })
 

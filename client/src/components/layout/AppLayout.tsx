@@ -11,14 +11,16 @@ import { NotificationBell } from "../notifications/NotificationBell";
 import { setTimeZone } from "../../lib/format";
 import { Button, ButtonLink, useToast } from "../ui";
 
+// `player: true` items are hidden for admin accounts (moderation only, they can't play).
 const NAV_ITEMS = [
   { to: "/", label: "Parties", icon: "🎲", end: true },
-  { to: "/create", label: "Create", icon: "➕" },
-  { to: "/my-parties", label: "My Parties", icon: "📅" },
-  { to: "/bookmarks", label: "Bookmarks", icon: "🔖" },
-  { to: "/chats", label: "Chats", icon: "💬" },
+  { to: "/create", label: "Create", icon: "➕", player: true },
+  { to: "/my-parties", label: "My Parties", icon: "📅", player: true },
+  { to: "/bookmarks", label: "Bookmarks", icon: "🔖", player: true },
+  { to: "/chats", label: "Chats", icon: "💬", player: true },
   { to: "/cafes", label: "Cafes", icon: "📍" },
 ];
+const ADMIN_ITEM = { to: "/admin", label: "Admin", icon: "🛡️", end: false };
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-full px-3 py-2 text-sm font-semibold transition-colors ${
@@ -29,6 +31,10 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 
 export function AppLayout() {
   const { user, logout } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
+  const navItems = isAdmin
+    ? [...NAV_ITEMS.filter((i) => !("player" in i && i.player)), ADMIN_ITEM]
+    : NAV_ITEMS;
   const { total } = useUnreadCounts();
   const chatBadge =
     total > 0 && user ? (
@@ -78,17 +84,12 @@ export function AppLayout() {
           </NavLink>
 
           <nav className="hidden flex-1 justify-center gap-1 lg:flex" aria-label="Main">
-            {NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <NavLink key={item.to} to={item.to} end={item.end} className={linkClass}>
                 {item.label}
                 {item.to === "/chats" && chatBadge}
               </NavLink>
             ))}
-            {user?.role === "ADMIN" && (
-              <NavLink to="/admin" className={linkClass}>
-                Admin
-              </NavLink>
-            )}
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
@@ -160,10 +161,10 @@ export function AppLayout() {
 
       {/* Bottom tab bar on phones */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className={`fixed inset-x-0 bottom-0 z-40 grid ${isAdmin ? "grid-cols-3" : "grid-cols-6"} border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden`}
         aria-label="Main"
       >
-        {NAV_ITEMS.map((item) => (
+        {navItems.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}

@@ -1,7 +1,7 @@
 // Form inputs with a label, optional hint, and an error shown right below (SRS IR-21).
 //
 //   <TextField label="Title" required value={title} onChange={e => setTitle(e.target.value)}
-//              error={errors.title} hint="Up to 12 characters" maxLength={12} />
+//              error={errors.title} hint="Up to 20 characters" maxLength={20} />
 import {
   useId,
   type InputHTMLAttributes,

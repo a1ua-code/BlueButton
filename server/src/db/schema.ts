@@ -55,6 +55,8 @@ export const memberRoleEnum = pgEnum("member_role", ["HOST", "PARTICIPANT"]);
 /** REMOVED = kicked by the host, cannot rejoin (FR-69) */
 export const memberStateEnum = pgEnum("member_state", ["ACTIVE", "LEFT", "REMOVED"]);
 export const attendanceIncidentEnum = pgEnum("attendance_incident", ["NO_SHOW", "LATE_CANCEL"]);
+/** A participant's request to remove a no-show penalty (they did attend). */
+export const penaltyAppealStatusEnum = pgEnum("penalty_appeal_status", ["OPEN", "ACCEPTED", "REJECTED"]);
 export const videoModerationEnum = pgEnum("video_moderation_status", ["AUTO", "APPROVED", "HIDDEN"]);
 export const messageTypeEnum = pgEnum("message_type", ["USER", "SYSTEM", "SETTLEMENT"]);
 export const settlementStatusEnum = pgEnum("settlement_status", ["OPEN", "COMPLETED", "CANCELLED"]);
@@ -232,7 +234,7 @@ export const parties = pgTable(
     hostId: uuid()
       .notNull()
       .references(() => users.id),
-    title: varchar({ length: 12 }).notNull(), // FR-32: 1-12 characters
+    title: varchar({ length: 20 }).notNull(), // FR-32: 1-20 characters
     gameId: uuid().references(() => games.id),
     gameName: text().notNull(), // copy of the game's name, or a custom name not in the list
     capacity: integer().notNull(), // includes the host
@@ -349,6 +351,23 @@ export const attendanceIncidents = pgTable("attendance_incidents", {
 }, (t) => [
   uniqueIndex("attendance_one_incident_type_per_party").on(t.userId, t.partyId, t.type),
   index("attendance_user_occurred_idx").on(t.userId, t.occurredAt),
+]);
+
+/** Owner B. A user disputes a no-show penalty; an admin accepts (penalty removed) or rejects it.
+ *  At most one appeal per penalty. */
+export const penaltyAppeals = pgTable("penalty_appeals", {
+  id: uuid().primaryKey().defaultRandom(),
+  incidentId: uuid().notNull().references(() => attendanceIncidents.id, { onDelete: "cascade" }),
+  userId: uuid().notNull().references(() => users.id),
+  message: text().notNull(),
+  status: penaltyAppealStatusEnum().notNull().default("OPEN"),
+  adminNote: text(),
+  createdAt: createdAt(),
+  resolvedAt: timestamp({ withTimezone: true }),
+  resolvedById: uuid().references(() => users.id),
+}, (t) => [
+  uniqueIndex("penalty_appeal_one_per_incident").on(t.incidentId),
+  index("penalty_appeal_status_idx").on(t.status, t.createdAt),
 ]);
 
 // ---------------------------------------------------------------- D: chat and settlements

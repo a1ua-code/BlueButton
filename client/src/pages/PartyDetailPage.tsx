@@ -37,6 +37,8 @@ import { BookmarkButton } from "../components/party/BookmarkButton";
 
 export function PartyDetailPage() {
   const { id = "" } = useParams();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
   const {
     data: party,
     isPending,
@@ -109,10 +111,25 @@ export function PartyDetailPage() {
       </div>
 
       <div className="party-sidebar space-y-4">
-        <Card>
-          <BookmarkButton party={party} />
-        </Card>
-        <JoinBox party={party} />
+        {isAdmin ? (
+          // Admin accounts moderate; they don't join or bookmark parties.
+          <Card className="space-y-3">
+            <p className="text-sm text-slate-600">
+              You are viewing this party as an admin. Admin accounts can't join or bookmark
+              parties.
+            </p>
+            <ButtonLink to="/admin?tab=parties" variant="secondary" className="w-full">
+              Manage in admin console
+            </ButtonLink>
+          </Card>
+        ) : (
+          <>
+            <Card>
+              <BookmarkButton party={party} />
+            </Card>
+            <JoinBox party={party} />
+          </>
+        )}
         {party.members && (
           <Card>
             <h2 className="mb-3 font-semibold">

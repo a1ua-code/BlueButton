@@ -50,12 +50,12 @@ export function App() {
         <Route path="help" element={<HelpPage />} />
         <Route path="users/:id" element={<PublicProfilePage />} />
 
-        {/* Logged-in users only */}
+        {/* Logged-in users only. `player` pages are not for admin accounts (moderation only). */}
         <Route path="notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
         <Route
           path="chats"
           element={
-            <RequireAuth>
+            <RequireAuth player>
               <ChatsPage />
             </RequireAuth>
           }
@@ -63,7 +63,7 @@ export function App() {
         <Route
           path="create"
           element={
-            <RequireAuth>
+            <RequireAuth player>
               <CreatePartyPage />
             </RequireAuth>
           }
@@ -79,7 +79,7 @@ export function App() {
         <Route
           path="parties/:id/chat"
           element={
-            <RequireAuth>
+            <RequireAuth player>
               <ChatPage />
             </RequireAuth>
           }
@@ -87,7 +87,7 @@ export function App() {
         <Route
           path="my-parties"
           element={
-            <RequireAuth>
+            <RequireAuth player>
               <MyPartiesPage />
             </RequireAuth>
           }
@@ -95,7 +95,7 @@ export function App() {
         <Route
           path="bookmarks"
           element={
-            <RequireAuth>
+            <RequireAuth player>
               <BookmarksPage />
             </RequireAuth>
           }
@@ -103,7 +103,7 @@ export function App() {
         <Route
           path="settlements"
           element={
-            <RequireAuth>
+            <RequireAuth player>
               <MySettlementsPage />
             </RequireAuth>
           }

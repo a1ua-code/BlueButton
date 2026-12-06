@@ -3,7 +3,7 @@ import { param } from "../../lib/params";
 import { Router } from "express";
 import { z } from "zod";
 import { parse } from "../../lib/validate";
-import { currentUser, requireUser } from "../../middleware/auth";
+import { currentUser, forbidAdmin, requireUser } from "../../middleware/auth";
 import * as participation from "./service";
 
 export const partiesPublicRouter = Router();
@@ -54,7 +54,7 @@ partiesPublicRouter.get("/:id", async (req, res) => {
 
 const joinBody = z.object({ password: z.string().optional() });
 
-partiesPublicRouter.post("/:id/join", requireUser, async (req, res) => {
+partiesPublicRouter.post("/:id/join", requireUser, forbidAdmin, async (req, res) => {
   const { password } = parse(joinBody, req.body ?? {});
   const result = await participation.joinParty(param(req, "id"), currentUser(req), password);
   res.json({ ...result, redirectTo: `/parties/${param(req, "id")}/chat` }); // FR-52
@@ -64,13 +64,13 @@ partiesPublicRouter.post("/:id/leave", requireUser, async (req, res) => {
   res.json(await participation.leaveParty(param(req, "id"), currentUser(req)));
 });
 
-partiesPublicRouter.put("/:id/bookmark", requireUser, async (req, res) => {
+partiesPublicRouter.put("/:id/bookmark", requireUser, forbidAdmin, async (req, res) => {
   res.json(await participation.addBookmark(param(req, "id"), currentUser(req).id));
 });
 partiesPublicRouter.delete("/:id/bookmark", requireUser, async (req, res) => {
   res.json(await participation.removeBookmark(param(req, "id"), currentUser(req).id));
 });
-partiesPublicRouter.put("/:id/hide", requireUser, async (req, res) => {
+partiesPublicRouter.put("/:id/hide", requireUser, forbidAdmin, async (req, res) => {
   res.json(await participation.hideParty(param(req, "id"), currentUser(req).id));
 });
 partiesPublicRouter.delete("/:id/hide", requireUser, async (req, res) => {

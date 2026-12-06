@@ -3,7 +3,7 @@ import { z } from "zod";
 
 export const createPartySchema = z
   .object({
-    title: z.string().trim().min(1, "Enter a title.").max(12, "At most 12 characters."), // FR-32
+    title: z.string().trim().min(1, "Enter a title.").max(20, "At most 20 characters."), // FR-32
     gameId: z.string().optional(), // pick from the list ...
     gameName: z.string().trim().max(60).optional(), // ... or type a name (FR-30)
     capacity: z.coerce

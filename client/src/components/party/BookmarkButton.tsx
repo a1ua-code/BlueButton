@@ -40,6 +40,8 @@ export function BookmarkButton({ party }: { party: PartySummary }) {
     onError: (err) => toast.error(errorMessage(err)),
   });
 
+  if (user?.role === "ADMIN") return null; // admin accounts are for moderation only
+
   if (!user) {
     return (
       <ButtonLink variant="secondary" size="sm" to={`/login?next=/parties/${party.id}`}>

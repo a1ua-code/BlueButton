@@ -3,7 +3,7 @@
 //
 //   { "error": { "code": "PARTY_FULL", "message": "This party is already full.", "fields": {...} } }
 //
-// `fields` is for form errors: { title: "Must be 1-12 characters" } shows next to the input.
+// `fields` is for form errors: { title: "Must be 1-20 characters" } shows next to the input.
 
 export class AppError extends Error {
   constructor(

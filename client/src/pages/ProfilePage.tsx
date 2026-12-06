@@ -1,8 +1,11 @@
 // My profile: edit nickname/bio, see my reliability numbers, deactivate or delete my account.
+// Tabs: Profile | Penalties (private penalty count, history, appeals) | Restriction (days left).
+// The open tab is kept in the URL (?tab=penalties). Admin accounts only have the Profile tab.
 // OWNER: A  (SRS FR-07, FR-08, FR-10)
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { fetchMyAttendance } from "../api/attendance";
 import { errorMessage, fieldErrors } from "../api/client";
 import {
   deactivateAccount,
@@ -13,7 +16,9 @@ import {
   type EmailPrefs,
 } from "../api/users";
 import { useAuth } from "../auth/AuthContext";
+import { PenaltiesTab } from "../components/profile/PenaltiesTab";
 import { ReliabilityStatsCard } from "../components/profile/ReliabilityStatsCard";
+import { RestrictionTab } from "../components/profile/RestrictionTab";
 import {
   Button,
   Checkbox,
@@ -27,12 +32,29 @@ import {
 } from "../components/ui";
 import { formatDate } from "../lib/format";
 
+const TABS = [
+  { id: "profile", label: "Profile" },
+  { id: "penalties", label: "Penalties" },
+  { id: "restriction", label: "Restriction" },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
+
 export function ProfilePage() {
   const {
     data: profile,
     isPending,
     error,
   } = useQuery({ queryKey: ["my-profile"], queryFn: fetchMyProfile });
+  const isAdmin = profile?.role === "ADMIN";
+  // Private: only the logged-in user's own penalties (never shown to others).
+  const attendance = useQuery({
+    queryKey: ["my-attendance"],
+    queryFn: fetchMyAttendance,
+    enabled: !!profile && !isAdmin,
+  });
+  const [params, setParams] = useSearchParams();
+  const requested = (TABS.find((t) => t.id === params.get("tab"))?.id ?? "profile") as TabId;
+  const tab: TabId = isAdmin ? "profile" : requested;
 
   if (isPending) return <LoadingBlock />;
   if (error) return <ErrorBox error={error} />;
@@ -50,10 +72,60 @@ export function ProfilePage() {
           </>
         }
       />
-      <ReliabilityStatsCard stats={profile.stats} />
-      <EditProfileCard nickname={profile.nickname} bio={profile.bio ?? ""} />
-      <EmailPrefsCard prefs={profile.emailPrefs} verified={profile.emailVerified} />
-      <DangerZone />
+      {!isAdmin && (
+        <div
+          role="tablist"
+          aria-label="Profile sections"
+          className="flex gap-1 overflow-x-auto border-b border-slate-200"
+        >
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => setParams({ tab: t.id }, { replace: true })}
+              className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium ${
+                tab === t.id
+                  ? "border-brand-600 text-brand-700"
+                  : "border-transparent text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              {t.label}
+              {t.id === "penalties" && !!attendance.data?.activePoints && (
+                <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                  {attendance.data.activePoints}
+                </span>
+              )}
+              {t.id === "restriction" && !!attendance.data?.restriction && (
+                <span className="ml-1.5 rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  {attendance.data.restriction.daysLeft}d
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div role={isAdmin ? undefined : "tabpanel"} className="space-y-6">
+        {tab === "profile" && (
+          <>
+            <ReliabilityStatsCard stats={profile.stats} />
+            <EditProfileCard nickname={profile.nickname} bio={profile.bio ?? ""} />
+            <EmailPrefsCard prefs={profile.emailPrefs} verified={profile.emailVerified} />
+            <DangerZone />
+          </>
+        )}
+        {tab !== "profile" &&
+          (attendance.isPending ? (
+            <LoadingBlock />
+          ) : attendance.error ? (
+            <ErrorBox error={attendance.error} />
+          ) : tab === "penalties" ? (
+            <PenaltiesTab data={attendance.data} />
+          ) : (
+            <RestrictionTab data={attendance.data} />
+          ))}
+      </div>
     </div>
   );
 }

@@ -1,7 +1,8 @@
 // Profiles, settings and reports API calls. OWNER: A
 import { api } from "./client";
 
-export type ReliabilityStats = { hosted: number; joined: number; noShows: number };
+/** Shown on every profile. No-shows/penalties are private (see api/attendance.ts). */
+export type ReliabilityStats = { hosted: number; joined: number };
 
 export type MyProfile = {
   id: string;

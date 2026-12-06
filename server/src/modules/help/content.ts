@@ -34,7 +34,11 @@ export const FAQ = [
       },
       {
         q: "What happens if I don't show up?",
-        a: "The host can record a no-show. Three no-shows within a month block you from joining parties for 7 days. If it happens again, the block is twice as long.",
+        a: "The host can record a no-show (1 penalty point); leaving less than 12 hours before the game is a late cancellation (0.5 points). At 3 points within 30 days you can't join new parties for 7 days, and each further restriction lasts 3 days longer. Your penalties are private: only you see them, in My profile → Penalties, and My profile → Restriction shows how many days are left.",
+      },
+      {
+        q: "I was marked as a no-show but I was there. What can I do?",
+        a: "Open My profile → Penalties and press “I was there — appeal” next to the penalty. An admin checks it; if they accept, the penalty is removed (and any restriction it caused is lifted).",
       },
     ],
   },

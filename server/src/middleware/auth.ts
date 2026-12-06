@@ -48,6 +48,21 @@ export function requireAdmin(req: Request, _res: Response, next: NextFunction) {
   next();
 }
 
+/**
+ * Admin accounts are for moderation only: they cannot use the app as a player
+ * (create, join, bookmark or hide parties, appeal penalties). Put after requireUser.
+ */
+export function forbidAdmin(req: Request, _res: Response, next: NextFunction) {
+  if (req.user?.role === "ADMIN") {
+    throw new AppError(
+      403,
+      "ADMIN_NOT_PLAYER",
+      "Admin accounts are for moderation only and can't create, join or bookmark parties. Use a regular account to play.",
+    );
+  }
+  next();
+}
+
 /** The logged-in user. Use only in handlers protected by requireUser. */
 export function currentUser(req: Request): AuthUser {
   if (!req.user) throw unauthorized();

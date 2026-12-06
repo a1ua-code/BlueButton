@@ -73,7 +73,20 @@ export function useAuth() {
 }
 
 /** Shows children only to logged-in users; guests go to /login and come back afterwards. */
-export function RequireAuth({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
+/**
+ * admin:  only admins may open the page.
+ * player: pages for playing (create, join, bookmarks, chats, settlements). Admin accounts
+ *         are for moderation only, so they are sent to the admin console instead.
+ */
+export function RequireAuth({
+  children,
+  admin = false,
+  player = false,
+}: {
+  children: ReactNode;
+  admin?: boolean;
+  player?: boolean;
+}) {
   const { user, loading } = useAuth();
   const location = useLocation();
   if (loading) return <LoadingBlock />;
@@ -82,5 +95,6 @@ export function RequireAuth({ children, admin = false }: { children: ReactNode; 
     return <Navigate to={`/login?next=${next}`} replace />;
   }
   if (admin && user.role !== "ADMIN") return <Navigate to="/" replace />;
+  if (player && user.role === "ADMIN") return <Navigate to="/admin" replace />;
   return <>{children}</>;
 }

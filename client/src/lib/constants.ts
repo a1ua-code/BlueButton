@@ -22,4 +22,4 @@ export const AVAILABILITY_HELP: Record<Availability, string> = {
   OTHER: "Rental, borrowing, ... - explain in the note.",
 };
 
-export const PARTY_TITLE_MAX = 12; // SRS FR-32
+export const PARTY_TITLE_MAX = 20; // SRS FR-32 (raised from 12)

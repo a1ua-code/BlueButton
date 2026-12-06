@@ -8,6 +8,6 @@ export function useBookmarks() {
   return useQuery({
     queryKey: ["bookmarks", user?.id],
     queryFn: fetchBookmarks,
-    enabled: !!user,
+    enabled: !!user && user.role !== "ADMIN", // admins can't bookmark
   });
 }

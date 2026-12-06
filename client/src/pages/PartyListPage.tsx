@@ -61,9 +61,15 @@ export function PartyListPage() {
             here on campus.
           </p>
           <div className="flex flex-wrap gap-3">
-            <ButtonLink to="/create" size="lg">
-              Create Party
-            </ButtonLink>
+            {user?.role === "ADMIN" ? (
+              <ButtonLink to="/admin" size="lg">
+                Admin console
+              </ButtonLink>
+            ) : (
+              <ButtonLink to="/create" size="lg">
+                Create Party
+              </ButtonLink>
+            )}
             <a href="#find-parties" className="hero-find">
               Find Party
             </a>
@@ -150,9 +156,15 @@ export function PartyListPage() {
         ) : data.parties.length === 0 ? (
           <EmptyState
             title="No parties match your search"
-            action={<ButtonLink to="/create">Create the first one</ButtonLink>}
+            action={
+              user?.role === "ADMIN" ? undefined : (
+                <ButtonLink to="/create">Create the first one</ButtonLink>
+              )
+            }
           >
-            Try removing some filters, or create a party yourself.
+            {user?.role === "ADMIN"
+              ? "Try removing some filters."
+              : "Try removing some filters, or create a party yourself."}
           </EmptyState>
         ) : (
           <>

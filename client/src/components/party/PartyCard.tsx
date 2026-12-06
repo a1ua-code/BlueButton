@@ -1,6 +1,7 @@
 // The party card used in the list, My Parties and Bookmarks (SRS IR-07, IR-10, IR-11, IR-12).
 // OWNER: C (everyone reuses it - change it here, not in your page).
 import { Link } from "react-router";
+import { useAuth } from "../../auth/AuthContext";
 import type { PartySummary } from "../../api/types";
 import { AVAILABILITY_LABEL } from "../../lib/constants";
 import { formatDateTime, startsSoon } from "../../lib/format";
@@ -8,6 +9,7 @@ import { Badge, StatusBadge } from "../ui";
 import { BookmarkButton } from "./BookmarkButton";
 
 export function PartyCard({ party, extra }: { party: PartySummary; extra?: React.ReactNode }) {
+  const { user } = useAuth();
   const seatsLeft = party.capacity - party.memberCount;
   const joinable = party.status === "RECRUITING";
 
@@ -78,9 +80,11 @@ export function PartyCard({ party, extra }: { party: PartySummary; extra?: React
           <span aria-hidden="true">✦</span>
         </div>
       </Link>
-      <div className="-mt-2 flex justify-end px-5 pb-5">
-        <BookmarkButton party={party} />
-      </div>
+      {user?.role !== "ADMIN" && (
+        <div className="-mt-2 flex justify-end px-5 pb-5">
+          <BookmarkButton party={party} />
+        </div>
+      )}
     </div>
   );
 }

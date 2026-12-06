@@ -4,10 +4,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { fetchOverview } from "../../api/admin";
+import { fetchOpenAppealCount } from "../../api/attendance";
 import { PageHeader } from "../../components/ui";
 import { DashboardTab } from "./DashboardTab";
 import { EmailsTab } from "./EmailsTab";
 import { PartiesTab } from "./PartiesTab";
+import { PenaltyAppealsTab } from "./PenaltyAppealsTab";
 import { ReportsTab } from "./ReportsTab";
 import { SettingsTab } from "./SettingsTab";
 import { UsersTab } from "./UsersTab";
@@ -19,6 +21,7 @@ const TABS = [
   { id: "reports", label: "Reports" },
   { id: "users", label: "Users" },
   { id: "parties", label: "Parties" },
+  { id: "penalties", label: "Penalty appeals" }, // B's no-show appeals
   { id: "videos", label: "Videos" }, //         B's moderation API (FR-133)
   { id: "settlements", label: "Settlements" }, // D's escalated settlements page
   { id: "emails", label: "Emails" },
@@ -33,6 +36,11 @@ export function AdminPage() {
   const overview = useQuery({
     queryKey: ["admin", "overview"],
     queryFn: fetchOverview,
+    refetchInterval: 30_000,
+  });
+  const openAppeals = useQuery({
+    queryKey: ["admin", "appeal-count"],
+    queryFn: fetchOpenAppealCount,
     refetchInterval: 30_000,
   });
 
@@ -63,6 +71,11 @@ export function AdminPage() {
                 {overview.data.openReports}
               </span>
             )}
+            {t.id === "penalties" && !!openAppeals.data && (
+              <span className="ml-1.5 rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                {openAppeals.data}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -72,6 +85,7 @@ export function AdminPage() {
         {tab === "reports" && <ReportsTab />}
         {tab === "users" && <UsersTab />}
         {tab === "parties" && <PartiesTab />}
+        {tab === "penalties" && <PenaltyAppealsTab />}
         {tab === "videos" && <VideosTab />}
         {tab === "settlements" && <AdminSettlementsPage />}
         {tab === "emails" && <EmailsTab />}
